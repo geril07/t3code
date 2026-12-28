@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "../lib/storage";
 import { ComposerContextCircleFeature } from "./features/composer-context-circle";
+import { CtrlNpNavigationFeature } from "./features/ctrl-np-navigation";
 import { DiffFilenameCollapseFeature } from "./features/diff-filename-collapse";
 import { SidebarHoverFreezeFeature } from "./features/sidebar-hover-freeze";
 
@@ -98,6 +99,14 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     description:
       "Pin Working, Snoozed, and Settled shelves to the bottom of the sidebar with independent scroll containers, 55% default split, drag resize, and 1-click maximize.",
     defaultEnabled: true,
+  },
+  {
+    id: "ctrl-np-navigation",
+    title: "Ctrl+N / Ctrl+P menu and list navigation",
+    description:
+      "Translate Ctrl+N and Ctrl+P to ArrowDown and ArrowUp in menus, listboxes, expanded comboboxes, command palettes, and composer completions (including non-Latin layouts), leaving terminals and normal typing untouched.",
+    defaultEnabled: true,
+    Component: CtrlNpNavigationFeature,
   },
 ];
 
