@@ -1,0 +1,6 @@
+/*
+ * Custom frontend CSS overrides.
+ *
+ * Scope rules under `:root[data-custom-frontend="on"]` so toggling Stock mode in
+ * Settings -> Custom disables custom styles immediately without a reload.
+ */
