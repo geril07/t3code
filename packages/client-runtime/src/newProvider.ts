@@ -90,12 +90,15 @@ export interface NewProviderOption extends Pick<
 
 const CHATGPT_KEY = "chatgpt";
 
-/** Codex on a ChatGPT account, with a runtime T3 Code installs and signs in itself. */
+/**
+ * Codex on a ChatGPT account, with a runtime T3 Code installs and signs in itself. It does less than
+ * the Codex CLI, so it is listed last.
+ */
 const CHATGPT_OPTION: NewProviderOption = {
   key: CHATGPT_KEY,
   driverKind: CODEX_DRIVER,
   label: "ChatGPT",
-  note: msg("Codex with your ChatGPT subscription"),
+  note: msg("Use Codex instead for faster responses, subagents, and more."),
 };
 
 /** The providers Add provider offers by name; ACP Registry agents are found by searching. */
@@ -267,15 +270,17 @@ export function newProviderOptions(environments: ReadonlyArray<ProvidersEnvironm
       ({ config }) => config !== null && newProviderDenial(config.managedPolicy, option) === null,
     );
   const options = (featured: boolean) =>
-    NEW_PROVIDER_DEFINITIONS.filter((definition) => (definition.featured !== false) === featured)
-      .flatMap(({ driverKind, label, badgeLabel }): NewProviderOption[] => [
-        { key: driverKind, driverKind, label, ...(badgeLabel === undefined ? {} : { badgeLabel }) },
-        ...(driverKind === CODEX_DRIVER ? [CHATGPT_OPTION] : []),
-      ])
-      .filter(allowed);
+    NEW_PROVIDER_DEFINITIONS.filter(
+      (definition) => (definition.featured !== false) === featured,
+    ).map(({ driverKind, label, badgeLabel }): NewProviderOption => ({
+      key: driverKind,
+      driverKind,
+      label,
+      ...(badgeLabel === undefined ? {} : { badgeLabel }),
+    }));
   return {
-    featured: options(true),
-    more: options(false),
+    featured: options(true).filter(allowed),
+    more: [...options(false), CHATGPT_OPTION].filter(allowed),
     agents: ACP_OPTIONS.filter(allowed),
   };
 }

@@ -95,6 +95,7 @@ import {
   type BackgroundWorkStopRequest,
   isBackgroundWorkStopPending,
   threadLimitRecoveryOwnsSnooze,
+  threadStoppedAtUsageLimit,
   compactBackgroundWorkLabels,
   splitPendingBackgroundWork,
   presentProviderGoal,
@@ -230,6 +231,7 @@ import {
 import { PendingApprovalCard } from "./PendingApprovalCard";
 import { ComposerErrorNotice } from "./ComposerErrorNotice";
 import { ManagedRuntimeModeNotice } from "./ManagedRuntimeModeNotice";
+import { CodexCliNotice } from "./CodexCliNotice";
 import { FreshSessionNotice } from "./FreshSessionNotice";
 import { ComposerFeedback } from "./ComposerFeedback";
 import { ComposerUsageLimits } from "./ComposerUsageLimits";
@@ -2124,6 +2126,15 @@ function ThreadDetailBody(
                       thread={props.selectedThread}
                       environmentId={props.environmentId}
                     />
+                    {props.activePendingApproval === null &&
+                    activeUserInputRequestId === null &&
+                    !threadStoppedAtUsageLimit(props.selectedThread) ? (
+                      <CodexCliNotice
+                        environmentId={props.environmentId}
+                        instanceId={props.selectedThread.modelSelection.instanceId}
+                        config={props.serverConfig}
+                      />
+                    ) : null}
                     <ChildThreadApprovals
                       threadRef={props.selectedThreadDetailRef}
                       maxHeight={pendingUserInputMaxHeight}

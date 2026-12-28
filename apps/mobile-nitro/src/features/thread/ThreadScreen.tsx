@@ -42,6 +42,7 @@ import {
   formatModelSelectionEffort,
   isBackgroundWorkRefusal,
   threadRuntimeHasInterruptibleRun,
+  threadStoppedAtUsageLimit,
 } from "@t3tools/client-runtime/state/thread-execution";
 import {
   EMPTY_ENVIRONMENT_THREAD_STATE,
@@ -203,6 +204,7 @@ import {
   useThreadLifecycle,
 } from "./ThreadLifecycleRow.tsx";
 import { ThreadSideChatsRow } from "./ThreadSideChatsRow.tsx";
+import { CodexCliNotice } from "./CodexCliNotice.tsx";
 import { MissingWorkspaceCard } from "./ThreadWorkspaceSheet.tsx";
 import { useCanMoveThreadWorkspace, useMissingWorkspace } from "./useThreadWorkspace.ts";
 import {
@@ -1316,6 +1318,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             environmentId={environmentId}
           />
         ) : null}
+        {shell && approval === null && userInput === null && !threadStoppedAtUsageLimit(shell) ? (
+          <CodexCliNotice
+            environmentId={environmentId}
+            instanceId={shell.modelSelection.instanceId}
+          />
+        ) : null}
         <ChildThreadApprovals threadRef={threadRef} />
         {guestShare !== null ? (
           <ThreadGuestShareBar threadRef={threadRef} canOperateThread={canOperate} />
@@ -1369,6 +1377,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       sideChatsShown,
       threadRef,
       toggleAgentsInspector,
+      userInput,
     ],
   );
 

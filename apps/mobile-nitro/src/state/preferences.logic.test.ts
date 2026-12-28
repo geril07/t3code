@@ -142,6 +142,7 @@ describe("decodePreferences", () => {
           until: 1_800_000_000_000,
         },
       ],
+      codexCliNoticeDismissals: { "env-1:codex": 1_800_000_000_000 },
       dismissedStoreUpdate: "2.7.0",
       openedWrapped2026: true,
       reviewPrompt: {

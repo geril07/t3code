@@ -19,6 +19,7 @@ import {
   PullRequestSavedView,
 } from "@t3tools/client-runtime/pull-request-list";
 import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
+import { CodexCliNoticeDismissals } from "@t3tools/client-runtime/codex-cli-switch";
 import {
   HostPressureDismissal,
   type HostPressureDismissals,
@@ -58,6 +59,7 @@ export const IssueSavedView = Schema.Struct({
 export type IssueSavedView = typeof IssueSavedView.Type;
 const isIssueSavedView = Schema.is(IssueSavedView);
 const isHostPressureDismissal = Schema.is(HostPressureDismissal);
+const isCodexCliNoticeDismissals = Schema.is(CodexCliNoticeDismissals);
 const isReviewPromptHistory = Schema.is(ReviewPromptHistory);
 
 const ThreadListFilters = Schema.Struct({
@@ -166,6 +168,7 @@ export interface Preferences {
   /** Per host, when the newest T3 Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
   readonly hostPressureDismissals?: HostPressureDismissals;
+  readonly codexCliNoticeDismissals?: CodexCliNoticeDismissals;
   /** The store release whose update notice was swiped away. */
   readonly dismissedStoreUpdate?: string;
   readonly openedWrapped2026?: boolean;
@@ -297,6 +300,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     collapsedProjectGroups?: readonly string[];
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
+    codexCliNoticeDismissals?: CodexCliNoticeDismissals;
     dismissedStoreUpdate?: string;
     openedWrapped2026?: boolean;
     reviewPrompt?: ReviewPromptHistory;
@@ -457,6 +461,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.hostPressureDismissals)) {
     preferences.hostPressureDismissals =
       parsed.hostPressureDismissals.filter(isHostPressureDismissal);
+  }
+  if (isCodexCliNoticeDismissals(parsed.codexCliNoticeDismissals)) {
+    preferences.codexCliNoticeDismissals = parsed.codexCliNoticeDismissals;
   }
   if (typeof parsed.dismissedStoreUpdate === "string") {
     preferences.dismissedStoreUpdate = parsed.dismissedStoreUpdate;

@@ -14,7 +14,7 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { copyText } from "../../platform/native.ts";
@@ -134,17 +134,12 @@ export function ProviderProgramSection({
   config,
   enabled,
   locked,
-  footer,
-  children,
 }: {
   readonly environment: Environment;
   readonly provider: ServerProvider | undefined;
   readonly config: unknown;
   readonly enabled: boolean;
   readonly locked: boolean;
-  readonly footer?: string;
-  /** Rows of the page's own, which show without a program too. */
-  readonly children?: ReactNode;
 }) {
   const m = useMessages();
   const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
@@ -189,7 +184,7 @@ export function ProviderProgramSection({
     (installResult._tag === "Failure" ? m(msg("Could not read the installation state.")) : null) ??
     program?.problem ??
     null;
-  const notes = [...(program?.notes ?? []), footer].filter(Boolean).join("\n");
+  const notes = program?.notes.join("\n") ?? "";
   const removeRuntime = async (name: string) => {
     const confirmed = await confirm({
       title: m(
@@ -205,7 +200,6 @@ export function ProviderProgramSection({
     );
   };
   const hasRows =
-    children ||
     problem !== null ||
     program?.status ||
     program?.running ||
@@ -266,7 +260,6 @@ export function ProviderProgramSection({
           onPress={() => void removeRuntime(program.name)}
         />
       ) : null}
-      {children}
     </GroupedSection>
   );
 }

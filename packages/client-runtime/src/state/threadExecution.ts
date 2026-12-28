@@ -1,4 +1,8 @@
 import {
+  CHATGPT_USAGE_LIMIT_CODE,
+  CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
+} from "@t3tools/shared/usageLimits";
+import {
   latestExecutedRun,
   latestRootProviderFailure,
   latestRootProviderFailureItem,
@@ -698,6 +702,21 @@ export function limitRecoveryOwnsSnooze(input: {
     recovery.resetAt === resetAt &&
     snoozedUntil != null &&
     Date.parse(snoozedUntil) === Date.parse(resetAt)
+  );
+}
+
+/** Whether the latest run stopped at a usage limit, which has a card of its own. */
+export function threadStoppedAtUsageLimit({
+  runtime,
+  latestRun,
+}: Pick<EnvironmentThreadShell, "runtime" | "latestRun">): boolean {
+  return (
+    runtime?.status === "failed" &&
+    latestRun?.runId != null &&
+    // Older servers report ChatGPT sharing limits as provider errors.
+    (runtime.lastErrorClass === "usage_limit" ||
+      runtime.lastErrorCode === CHATGPT_USAGE_LIMIT_CODE ||
+      runtime.lastErrorCode === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE)
   );
 }
 

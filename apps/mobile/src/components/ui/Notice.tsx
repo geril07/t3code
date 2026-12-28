@@ -32,6 +32,7 @@ export function Notice(props: {
   readonly icon?: AppSymbolName;
   readonly iconTone?: "default" | "danger";
   readonly floating?: boolean;
+  readonly action?: { readonly label: string; readonly onPress: () => void };
   readonly onDismiss?: () => void;
   readonly dismissLabel?: string;
 }) {
@@ -69,6 +70,17 @@ export function Notice(props: {
         >
           {props.message}
         </AppText>
+        {props.action ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={props.action.onPress}
+            className="-mb-2.5 min-h-11 justify-center self-start active:opacity-60"
+          >
+            <AppText textRole="footnote" className={cn(tone.text, "font-t3-semibold underline")}>
+              {props.action.label}
+            </AppText>
+          </Pressable>
+        ) : null}
       </View>
       {props.onDismiss ? (
         <Pressable

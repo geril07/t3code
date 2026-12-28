@@ -4,6 +4,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 import { ModelOptionMemory } from "@t3tools/client-runtime/model-option-memory";
 import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
+import { CodexCliNoticeDismissals } from "@t3tools/client-runtime/codex-cli-switch";
 import { HostPressureDismissal } from "@t3tools/client-runtime/host-pressure-dismissals";
 import {
   PullRequestListControls,
@@ -295,6 +296,7 @@ const Preferences = Schema.Struct({
   workflowQuestionKind: Schema.NullOr(Schema.String),
   /** Dismissed host pressure notices, per environment and pressure kind. */
   hostPressureDismissals: Schema.Array(HostPressureDismissal),
+  codexCliNoticeDismissals: CodexCliNoticeDismissals,
   /** The store release whose update notice was closed. */
   dismissedStoreUpdate: Schema.NullOr(Schema.String),
   openedWrapped2026: Schema.Boolean,
@@ -367,6 +369,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   connectOnboardingOptOutAccounts: [],
   workflowQuestionKind: null,
   hostPressureDismissals: [],
+  codexCliNoticeDismissals: {},
   dismissedStoreUpdate: null,
   openedWrapped2026: false,
   reviewPrompt: null,
@@ -608,6 +611,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
       Array.isArray(record.hostPressureDismissals) && record.hostPressureDismissals.length > 0
         ? record.hostPressureDismissals.filter(cachedSchemaIs(HostPressureDismissal))
         : DEFAULT_PREFERENCES.hostPressureDismissals,
+    codexCliNoticeDismissals: cachedSchemaIs(CodexCliNoticeDismissals)(
+      record.codexCliNoticeDismissals,
+    )
+      ? record.codexCliNoticeDismissals
+      : DEFAULT_PREFERENCES.codexCliNoticeDismissals,
     dismissedStoreUpdate: nullableFieldOr(
       Schema.String,
       record.dismissedStoreUpdate,

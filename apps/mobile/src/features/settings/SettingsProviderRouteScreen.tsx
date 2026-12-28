@@ -1,6 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, usePreventRemove, type StaticScreenProps } from "@react-navigation/native";
 import {
+  CHATGPT_SWITCH_BACK,
+  chatGptSwitchBack,
+  chatGptSwitchBackPrompt,
+  CODEX_CLI_SWITCH,
+  codexCliSwitch,
+  codexCliSwitchPrompt,
+} from "@t3tools/client-runtime/codex-cli-switch";
+import {
   canManageProviderAccount,
   classifyProviderEnvironmentAccess,
   describeProviderInstance,
@@ -10,7 +18,6 @@ import {
   readCodexSetupMode,
   resolveRemoteOperateAccess,
   selectedProjectIds,
-  withCodexSetupMode,
   withProviderAccentColor,
   withProviderEnabled,
 } from "@t3tools/client-runtime/provider-instance-settings";
@@ -33,7 +40,10 @@ import {
 import { providerPageStatus } from "@t3tools/client-runtime/provider-page-text";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  ProviderInstanceConfig,
+  ProviderInstanceId,
+} from "@t3tools/contracts/providerInstance";
 import { providerSecretSettings } from "@t3tools/client-runtime/provider-secret-forms";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
@@ -49,6 +59,7 @@ import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListInputRow } from "../../components/ui/ListInputRow";
 import { ListRow } from "../../components/ui/ListRow";
 import { ListRowLayout } from "../../components/ui/ListRowLayout";
+import { Notice as NoticeCard } from "../../components/ui/Notice";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useBarOverlap } from "../../components/ui/useBarInset";
 import { useEnvironments } from "../../state/environments";
@@ -300,6 +311,24 @@ function ProviderDetail(props: {
       : undefined;
   const closeSheet = () => setSheet(null);
   const managedCodex = row.driver === "codex" && readCodexSetupMode(instance.config) === "managed";
+  const switchInput = {
+    instanceId,
+    instance,
+    provider,
+    policy: environment.serverConfig.managedPolicy,
+  };
+  const cliSwitch = codexCliSwitch(switchInput);
+  const switchBack = chatGptSwitchBack(switchInput);
+  const confirmSwitch = (
+    next: ProviderInstanceConfig,
+    prompt: ReturnType<typeof codexCliSwitchPrompt>,
+  ) =>
+    void Dialog.confirm({
+      title: prompt.question,
+      message: prompt.consequence,
+      confirmText: prompt.confirm,
+      onConfirm: () => void saveNow(next),
+    });
 
   const confirmRemoval = () => {
     const { question, consequence } = providerInstanceRemovalPrompt(row, m);
@@ -410,6 +439,36 @@ function ProviderDetail(props: {
             />
           ) : null}
         </SettingsSection>
+        {cliSwitch === null ? null : (
+          <NoticeCard
+            tone="warning"
+            icon="exclamationmark.triangle"
+            title={m(CODEX_CLI_SWITCH.title)}
+            message={[
+              m(CODEX_CLI_SWITCH.body),
+              ...(cliSwitch.kind === "updateServer" ? [m(CODEX_CLI_SWITCH.updateServer)] : []),
+            ].join("\n\n")}
+            {...(cliSwitch.kind === "ready" && !disabled
+              ? {
+                  action: {
+                    label: m(CODEX_CLI_SWITCH.action),
+                    onPress: () =>
+                      confirmSwitch(
+                        cliSwitch.next,
+                        codexCliSwitchPrompt(
+                          {
+                            name,
+                            environment: environment.label,
+                            email: provider?.auth.email?.trim(),
+                          },
+                          m,
+                        ),
+                      ),
+                  },
+                }
+              : {})}
+          />
+        )}
         {provider ? (
           <ProviderVersionSection
             environment={environment}
@@ -423,6 +482,19 @@ function ProviderDetail(props: {
         ) : signInKey === null ? null : (
           <SettingsSection title={gt`Account`} footer={signInKey.footer}>
             {signInKey.row}
+          </SettingsSection>
+        )}
+        {switchBack === null ? null : (
+          <SettingsSection
+            title={m(CHATGPT_SWITCH_BACK.title)}
+            footer={m(CHATGPT_SWITCH_BACK.reason)}
+          >
+            <ListActionRow
+              icon="arrow.uturn.backward"
+              label={m(CHATGPT_SWITCH_BACK.action)}
+              disabled={disabled}
+              onPress={() => confirmSwitch(switchBack, chatGptSwitchBackPrompt(name, m))}
+            />
           </SettingsSection>
         )}
         <ProviderUsageAccess
@@ -445,31 +517,14 @@ function ProviderDetail(props: {
             />
           </SettingsSection>
         ) : null}
-        {managedCodex ? null : (
-          <ProviderProgramSection
-            environment={environment}
-            provider={provider}
-            config={instance.config}
-            enabled={enablement.enabled}
-            locked={locked}
-          />
-        )}
-        {managedCodex ? (
-          <ProviderProgramSection
-            environment={environment}
-            provider={provider}
-            config={instance.config}
-            enabled={enablement.enabled}
-            locked={locked}
-            footer={gt`Use the existing CLI to set its path and home folder yourself.`}
-          >
-            <ListActionRow
-              label={gt`Use existing CLI`}
-              disabled={disabled}
-              onPress={() => void saveNow(withCodexSetupMode(instance, "existing"))}
-            />
-          </ProviderProgramSection>
-        ) : description.definition === undefined ? (
+        <ProviderProgramSection
+          environment={environment}
+          provider={provider}
+          config={instance.config}
+          enabled={enablement.enabled}
+          locked={locked}
+        />
+        {managedCodex ? null : description.definition === undefined ? (
           <SettingsSection
             title={gt`Runtime`}
             footer={

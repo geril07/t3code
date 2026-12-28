@@ -9,7 +9,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT, useMessages } from "gt-react-native";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { ListActionRow } from "../../components/ui/ListActionRow";
@@ -128,17 +128,12 @@ export function ProviderProgramSection({
   config,
   enabled,
   locked,
-  footer,
-  children,
 }: {
   readonly environment: Environment;
   readonly provider: ServerProvider | undefined;
   readonly config: unknown;
   readonly enabled: boolean;
   readonly locked: boolean;
-  readonly footer?: string;
-  /** Rows of the page's own, which show without a program too. */
-  readonly children?: ReactNode;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -191,7 +186,6 @@ export function ProviderProgramSection({
       onConfirm: () => void run(() => remove(target!)),
     });
   const hasRows =
-    children ||
     problem !== null ||
     program?.status ||
     program?.running ||
@@ -199,11 +193,7 @@ export function ProviderProgramSection({
     program?.canRemove;
   if (!hasRows) return null;
   return (
-    <SettingsSection
-      title={gt`Runtime`}
-      separated
-      footer={[...(program?.notes ?? []), footer].filter(Boolean).join("\n") || undefined}
-    >
+    <SettingsSection title={gt`Runtime`} separated footer={program?.notes.join("\n") || undefined}>
       {!program?.status ? null : (
         <ListRowLayout key="status" label={program.name} description={program.status} />
       )}
@@ -248,7 +238,6 @@ export function ProviderProgramSection({
           onPress={() => confirmRemoval(program.name)}
         />
       ) : null}
-      {children}
     </SettingsSection>
   );
 }
