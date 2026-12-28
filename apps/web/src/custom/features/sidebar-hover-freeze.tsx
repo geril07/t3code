@@ -2,29 +2,31 @@ import { useEffect } from "react";
 
 const STYLE_ELEMENT_ID = "t3code-custom-sidebar-hover-freeze";
 const LIST_ITEM_SELECTOR = "li[data-thread-item]";
+const FROZEN_LIST_ATTR = "data-custom-hover-frozen";
+const FREEZE_CHILD_ATTR = "data-custom-freeze-id";
 
-function getRowIdentity(
+function getStableRowIdentity(
   element: Element,
 ): { readonly selector: string; readonly key: string } | null {
   const threadKey = element.getAttribute("data-thread-item");
   if (threadKey) {
     return {
       key: `thread:${threadKey}`,
-      selector: `li[data-thread-item="${CSS.escape(threadKey)}"]`,
+      selector: `[data-thread-item="${CSS.escape(threadKey)}"]`,
     };
   }
   const testId = element.getAttribute("data-testid");
   if (testId) {
     return {
       key: `testid:${testId}`,
-      selector: `li[data-testid="${CSS.escape(testId)}"]`,
+      selector: `[data-testid="${CSS.escape(testId)}"]`,
     };
   }
   const groupId = element.getAttribute("data-thread-group");
   if (groupId) {
     return {
       key: `group:${groupId}`,
-      selector: `li[data-thread-group="${CSS.escape(groupId)}"]`,
+      selector: `[data-thread-group="${CSS.escape(groupId)}"]`,
     };
   }
   return null;
@@ -41,6 +43,8 @@ export function SidebarHoverFreezeFeature() {
   useEffect(() => {
     let frozenList: HTMLUListElement | null = null;
     let frozenOrderByKey = new Map<string, number>();
+    let stampedChildren: Element[] = [];
+    let nextStampId = 1;
     let styleEl: HTMLStyleElement | null = null;
     let observer: MutationObserver | null = null;
 
@@ -58,21 +62,40 @@ export function SidebarHoverFreezeFeature() {
       return next;
     };
 
+    const getChildIdentity = (
+      child: Element,
+    ): { readonly selector: string; readonly key: string } => {
+      const stable = getStableRowIdentity(child);
+      if (stable) return stable;
+      let stamp = child.getAttribute(FREEZE_CHILD_ATTR);
+      if (!stamp) {
+        stamp = `f-${nextStampId++}`;
+        child.setAttribute(FREEZE_CHILD_ATTR, stamp);
+        stampedChildren.push(child);
+      }
+      return {
+        key: `stamp:${stamp}`,
+        selector: `[${FREEZE_CHILD_ATTR}="${CSS.escape(stamp)}"]`,
+      };
+    };
+
     const writeFreezeCss = () => {
       if (!frozenList) return;
       const rules: string[] = [];
       let fallbackOrder = frozenOrderByKey.size + 1;
 
       for (const child of frozenList.children) {
-        const identity = getRowIdentity(child);
-        if (!identity) continue;
+        // Assign an explicit order to every direct child (including non-thread
+        // rows like "Show 25 more", dividers, and section headers) so none fall
+        // back to CSS default `order: 0` and jump to the top on hover.
+        const identity = getChildIdentity(child);
         let order = frozenOrderByKey.get(identity.key);
         if (order === undefined) {
           order = fallbackOrder++;
           frozenOrderByKey.set(identity.key, order);
         }
         rules.push(
-          `:root[data-custom-frontend="on"] [data-slot="sidebar-content"] ul > ${identity.selector} { order: ${order}; }`,
+          `:root[data-custom-frontend="on"] ul[${FROZEN_LIST_ATTR}="true"] > ${identity.selector} { order: ${order}; }`,
         );
       }
 
@@ -82,6 +105,13 @@ export function SidebarHoverFreezeFeature() {
     const releaseFreeze = () => {
       observer?.disconnect();
       observer = null;
+      if (frozenList) {
+        frozenList.removeAttribute(FROZEN_LIST_ATTR);
+      }
+      for (const child of stampedChildren) {
+        child.removeAttribute(FREEZE_CHILD_ATTR);
+      }
+      stampedChildren = [];
       frozenList = null;
       frozenOrderByKey = new Map();
       if (styleEl) {
@@ -93,14 +123,13 @@ export function SidebarHoverFreezeFeature() {
       if (frozenList === list) return;
       releaseFreeze();
       frozenList = list;
+      frozenList.setAttribute(FROZEN_LIST_ATTR, "true");
       frozenOrderByKey = new Map();
 
       let index = 1;
       for (const child of list.children) {
-        const identity = getRowIdentity(child);
-        if (identity) {
-          frozenOrderByKey.set(identity.key, index);
-        }
+        const identity = getChildIdentity(child);
+        frozenOrderByKey.set(identity.key, index);
         index += 1;
       }
 
@@ -123,7 +152,7 @@ export function SidebarHoverFreezeFeature() {
       if (!row) return;
       const list = row.parentElement;
       if (!(list instanceof HTMLUListElement)) return;
-      if (!list.closest('[data-slot="sidebar-content"]')) return;
+      if (!list.closest('[data-slot="sidebar-content"], [data-custom-shelf-dock="true"]')) return;
       engageFreeze(list);
     };
 

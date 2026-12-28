@@ -30,7 +30,8 @@ const MOUNT_POINT_BUDGETS = new Map([
   // Approved minimal behavioral hooks (toggled/configured via Settings -> Custom; default-safe in Stock mode):
   ["packages/client-runtime/src/state/threadInbox.ts", 10],
   ["apps/web/src/components/Sidebar.logic.ts", 10],
-  ["apps/web/src/components/Sidebar.tsx", 20],
+  ["apps/web/src/components/Sidebar.tsx", 110],
+  ["apps/web/src/components/ui/sidebar.tsx", 52],
   ["apps/web/src/components/sidebar/SidebarProjectScopeMenu.tsx", 12],
   ["apps/web/src/components/preview/RightPanelResizeHandle.tsx", 28],
   ["apps/web/src/components/files/FileExplorerPane.tsx", 16],

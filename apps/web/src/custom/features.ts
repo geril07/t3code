@@ -92,6 +92,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
       "When the Working section is disabled, sort Active threads by Done / Needs attention > Working > Idle, then by latest activity.",
     defaultEnabled: true,
   },
+  {
+    id: "docked-sidebar-shelves",
+    title: "Docked bottom sidebar shelves",
+    description:
+      "Pin Working, Snoozed, and Settled shelves to the bottom of the sidebar with independent scroll containers, 55% default split, drag resize, and 1-click maximize.",
+    defaultEnabled: true,
+  },
 ];
 
 export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [

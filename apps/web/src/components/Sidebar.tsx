@@ -1,6 +1,11 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
+import {
+  CustomSidebarShelfDock,
+  filterDockedSortableItems,
+  isDockedShelfSection,
+} from "../custom/CustomSidebarShelfDock";
 import { CUSTOM_ACTIVE_SECTION_SORTERS } from "../custom/customSidebarSort";
 import { getCustomWorkingExitGraceMs, useCustomFeatureActive } from "../custom/features";
 import { attachSidebarTree } from "../lib/sidebarTree";
@@ -96,7 +101,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useStore } from "zustand";
 import { type AnyRouter, type HistoryState, useMatches, useRouter } from "@tanstack/react-router";
 
@@ -1181,6 +1186,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const threadListRef = useRef<HTMLUListElement | null>(null);
   const searchResultsListRef = useRef<HTMLUListElement | null>(null);
   const sidebarContentRef = useRef<HTMLDivElement | null>(null);
+  const [shelfDockHost, setShelfDockHost] = useState<HTMLDivElement | null>(null);
+  const dockedShelvesEnabled = useCustomFeatureActive("docked-sidebar-shelves");
   const dragLabelOffsetRef = useRef(0);
   const dragCarriedRef = useRef<{ height: number; contentHeight: number } | null>(null);
   const listMotionRef = useRef<ReturnType<typeof createSidebarListMotion> | null>(null);
@@ -1542,6 +1549,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
+  const dockedShelves = dockedShelvesEnabled && !isSearchingThreads && projectFolders === null;
 
   const setThreadGroups = useSetThreadGroups();
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
@@ -3797,6 +3805,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}
+        splitContainerRef={setShelfDockHost}
         className={cn(
           "min-h-full",
           // dnd-kit scrolls by the labels that open above the lifted row; a short list must have that room.
@@ -4032,7 +4041,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onDragEnd={handleThreadDragEnd}
             >
               <SidebarSortableContext
-                items={sidebarListItems}
+                items={
+                  dockedShelves ? filterDockedSortableItems(sidebarListItems) : sidebarListItems
+                }
                 dragging={dragState !== null}
                 enabled={!isContextDrag}
                 settledOrder={draggedSettledOrder}
@@ -4098,7 +4109,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           sortableDisabled={
                             renamingThreadKey === threadKey ||
                             !draggableThreadKeys.has(threadKey) ||
-                            optimisticDrop !== null
+                            optimisticDrop !== null ||
+                            (dockedShelves && isDockedShelfSection(section))
                           }
                           thread={thread}
                           variant={rowVariant}
@@ -4216,12 +4228,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    const dockedBuckets = {
+                      working: [] as ReactNode[],
+                      snoozed: [] as ReactNode[],
+                      settled: [] as ReactNode[],
+                    };
+                    const bucketFor = (section: SidebarSection) =>
+                      dockedShelves && isDockedShelfSection(section)
+                        ? dockedBuckets[section]
+                        : items;
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
                         if (!outline) continue;
                         const pinTargets = groupPinTargets(outline);
-                        items.push(
+                        bucketFor(item.section).push(
                           <SidebarThreadGroup
                             key={outline.id}
                             outline={outline}
@@ -4305,7 +4326,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         // Folders draw active rows in their own place below.
                         if (projectFolders !== null && item.section === "active") continue;
                         if (!item.hidden)
-                          items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
+                          bucketFor(item.section).push(
+                            renderThreadRow(threadByKey.get(item.key)!, item.section),
+                          );
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
@@ -4406,6 +4429,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           );
                           break;
                         case "working-header":
+                          if (dockedShelves) break;
                           items.push(
                             <SidebarSectionHeader
                               key="working-shelf-header"
@@ -4421,6 +4445,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           );
                           break;
                         case "snoozed-header":
+                          if (dockedShelves) break;
                           items.push(
                             <SidebarSectionHeader
                               key="snoozed-shelf-header"
@@ -4436,6 +4461,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           );
                           break;
                         case "settled-header":
+                          if (dockedShelves) break;
                           items.push(
                             <SidebarSectionHeader
                               key="settled-shelf-header"
@@ -4455,6 +4481,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           );
                           break;
                         case "settled-placeholder":
+                          if (dockedShelves) break;
                           items.push(
                             <SidebarSectionPlaceholder
                               key="settled-placeholder"
@@ -4474,9 +4501,59 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           break;
                       }
                     }
-                    return items;
+                    if (!dockedShelves) return items;
+                    return (
+                      <>
+                        {items}
+                        {shelfDockHost
+                          ? createPortal(
+                              <CustomSidebarShelfDock
+                                containerEl={shelfDockHost}
+                                shelves={[
+                                  {
+                                    id: "working",
+                                    label: gt({ context: "sidebar section" })`Working`,
+                                    count: workingThreads.length,
+                                    expanded: workingShelfExpanded,
+                                    onToggle: toggleWorkingShelf,
+                                    items: dockedBuckets.working,
+                                  },
+                                  {
+                                    id: "snoozed",
+                                    label: gt({ context: "sidebar section" })`Snoozed`,
+                                    count: snoozedThreads.length,
+                                    expanded: snoozedShelfExpanded,
+                                    onToggle: toggleSnoozedShelf,
+                                    items: dockedBuckets.snoozed,
+                                  },
+                                  {
+                                    id: "settled",
+                                    label: gt({ context: "sidebar section" })`Settled`,
+                                    count: settledCount,
+                                    expanded: settledShelfExpanded,
+                                    onToggle: toggleSettledShelf,
+                                    items: dockedBuckets.settled,
+                                    showMore:
+                                      settledShelfExpanded && hiddenSettledCount > 0
+                                        ? {
+                                            hiddenCount: hiddenSettledCount,
+                                            pageSize: THREAD_LIST_SETTLED_PAGE_COUNT,
+                                            loading: olderSettledShelf.loading,
+                                            failed: olderSettledFailed,
+                                            onRetry: olderSettledShelf.retry,
+                                            onShowMore: showMoreSettled,
+                                          }
+                                        : undefined,
+                                  },
+                                ]}
+                              />,
+                              shelfDockHost,
+                            )
+                          : null}
+                      </>
+                    );
                   })()}
-                  {settledShelfExpanded && hiddenSettledCount > 0 ? (
+                  {!dockedShelves && settledShelfExpanded && hiddenSettledCount > 0 ? (
                     <li className="list-none">
                       <button
                         type="button"
