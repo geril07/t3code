@@ -32,6 +32,25 @@ node .custom/check-boundary.mjs
 - **Portals:** use `usePortalContainer()` from `apps/web/src/components/ui/portal-container.ts` rather than `document.body` so pop-out windows work properly.
 - **Cleanup:** every custom feature must unregister its listeners/observers on unmount so toggling it off in **Settings → Custom** or HMR leaves zero leaks.
 
+### Host-app hazard checklist
+
+Before hooking into upstream UI (especially `Sidebar`, `DiffPanel`, or composer areas), verify these common traps:
+
+- **Portals inherit React Context:** a `createPortal(...)` rendered inside an upstream `<DndContext>`, `<SortableContext>`, or focus trap still participates in it. Wrap portaled interactive rows in an inert context boundary when cross-container DnD/focus is unintended.
+- **CSS `order` / DOM overlays affect every sibling:** if a feature sets `order: 1..N` on matching rows, any unmatched sibling (headers, dividers, `"Show more"` buttons, empty states) defaults to CSS `order: 0` and jumps to the top. Always account for every direct child or keep footers outside the reordered `<ul>`.
+- **Layout & resize math:** always measure real DOM heights (`offsetHeight` / `getBoundingClientRect`) and compute drag deltas from the grab point (`startSize + delta`). Never hardcode header heights or divide a shared budget equally across unequal panes (water-fill short panes first so resize tracking stays 1:1).
+- **Read one layer deeper before hooking:** inspect the child primitive (`SortableThreadRow.tsx`, `SidebarThreadGroup.tsx`, etc.) before touching a host container (`Sidebar.tsx`) so hidden contracts like `disabled: { draggable: true }` don't surprise you.
+- **Don't hack around mount-point budgets:** when `.custom/check-boundary.mjs` flags a line budget, extract pure helpers into `apps/web/src/custom/` (or ask to adjust the budget for a clean structural boundary) rather than using leaky DOM/portal workarounds.
+
+### Testing custom features
+
+Upstream browser tests run in **Stock mode** (`DEFAULT_STOCK_MODE = import.meta.env.MODE === "test"`), so a green `Sidebar.browser.test.tsx` does **not** exercise custom features. For any non-trivial custom logic or DOM/layout/interaction feature:
+
+- Colocate plain `*.test.ts` (unit) and `*.browser.test.tsx` (Chromium) tests beside the custom source file inside `apps/web/src/custom/`. Vitest and `vp run check:changed` discover them automatically with zero upstream config changes.
+- Call `enableCustomModeInTests()` from `apps/web/src/custom/testing.ts` so Custom mode is enabled for the spec and cleanly restored to Stock mode in `afterEach`.
+- Import `~/index.css` at the top of `*.browser.test.tsx` files so Tailwind classes (`flex`, heights, overflow) apply in Chromium just like the real app.
+- Test behavior against lightweight host-contract fixtures (e.g. outer `<DndContext>` + `useSortable` rows) rather than mounting full upstream store/router harnesses that churn on version bumps.
+
 ## Toolchain & workflow
 
 `mise.toml` pins the exact `node`, `pnpm`, and `viteplus` (`vp`) versions required by this tag. Run commands with `mise` active (or `mise exec -- ...`).
@@ -61,8 +80,8 @@ Recovery at any time: **View → Restore Bundled Frontend**.
 ```sh
 node .custom/check-boundary.mjs
 vp run check:changed
-# targeted test:
-vp test run apps/web/src/custom/<file>.test.tsx
+# fast custom-only loop (unit + Chromium browser specs under src/custom):
+cd apps/web && vp test run src/custom
 ```
 
 Never run plain `vp check` or `vp lint` directly — they fail on T3's `effecttsgo` plugin; always use `vp run check:changed` or `vp run check <paths>`.

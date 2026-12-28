@@ -7,6 +7,7 @@ import {
   isDockedShelfSection,
 } from "../custom/CustomSidebarShelfDock";
 import { CUSTOM_ACTIVE_SECTION_SORTERS } from "../custom/customSidebarSort";
+import { useHoverFrozenSidebarPartition } from "../custom/features/sidebar-hover-freeze";
 import { getCustomWorkingExitGraceMs, useCustomFeatureActive } from "../custom/features";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -614,7 +615,7 @@ function useSidebarThreads(input: {
       ? settledTail.count
       : THREAD_LIST_SETTLED_INITIAL_COUNT;
 
-  const partition = partitionSidebarThreads({
+  const rawPartition = partitionSidebarThreads({
     threads,
     scopedProjectKeys,
     delegatedUnderParent,
@@ -626,6 +627,7 @@ function useSidebarThreads(input: {
     customActivitySort,
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}:${customVisitMap ? Object.keys(customVisitMap).length : 0}`,
   });
+  const partition = useHoverFrozenSidebarPartition(rawPartition, optimisticDrop !== null);
 
   const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
     partition;
