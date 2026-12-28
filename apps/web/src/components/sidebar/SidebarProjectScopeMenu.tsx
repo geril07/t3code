@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
+import { useCustomFeatureActive } from "~/custom/features";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { shortcutLabelForCommand } from "~/keybindings";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
@@ -104,6 +105,7 @@ export function SidebarProjectScopeMenu({
   onOpenAddProject,
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
+  const multiProjectPlainClick = useCustomFeatureActive("multi-project-filter");
   const selected = environments.filter(
     (environment) => !excludedEnvironmentIds.has(environment.environmentId),
   );
@@ -258,8 +260,8 @@ export function SidebarProjectScopeMenu({
         if (
           key !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
           key !== ALL_PROJECTS_SCOPE_VALUE &&
-          eventDetails.event instanceof MouseEvent &&
-          eventDetails.event.shiftKey
+          (multiProjectPlainClick ||
+            (eventDetails.event instanceof MouseEvent && eventDetails.event.shiftKey))
         ) {
           // Canceling skips Base UI's commit, which would freeze the search query, and its close.
           eventDetails.cancel();
@@ -351,7 +353,7 @@ export function SidebarProjectScopeMenu({
               return;
             }
             if (event.ctrlKey || event.altKey || event.metaKey) return;
-            if (event.shiftKey && event.key === "Enter") {
+            if ((event.shiftKey || multiProjectPlainClick) && event.key === "Enter") {
               if (!project) return;
               event.preventDefault();
               onToggleProjectScopeKey(project.projectKey);

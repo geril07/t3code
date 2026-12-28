@@ -33,6 +33,7 @@ import { useCodeViewFileReveal } from "./diffs/useCodeViewFileReveal";
 import { useCodeViewScrollRestore } from "./diffs/useCodeViewScrollRestore";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { useOpenInPreferredEditor } from "../editorPreferences";
+import { useCustomFeatureActive } from "../custom/features";
 import { useFileContextMenuHandler } from "../fileContextMenu";
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import {
@@ -309,6 +310,7 @@ export default function DiffPanel({
     false,
     Schema.Boolean,
   );
+  const diffTreeOnLeft = useCustomFeatureActive("diff-tree-left");
   const [hideTestFiles, setHideTestFiles] = useHideTestFiles();
   const [baseRefQuery, setBaseRefQuery] = useState("");
   const [baseRefPickerOpen, setBaseRefPickerOpen] = useState(false);
@@ -2052,7 +2054,12 @@ export default function DiffPanel({
             ) : (lazySource || renderablePatch?.kind === "files") && !workerPoolReady ? (
               <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
             ) : lazySource || renderablePatch?.kind === "files" ? (
-              <div className="flex min-h-0 flex-1 overflow-hidden">
+              <div
+                className={cn(
+                  "flex min-h-0 flex-1 overflow-hidden",
+                  diffTreeOnLeft && "flex-row-reverse",
+                )}
+              >
                 <div
                   className="min-h-0 min-w-0 flex-1"
                   aria-keyshortcuts="Space Shift+Space"
@@ -2167,6 +2174,7 @@ export default function DiffPanel({
                 {fileTreeOpen ? (
                   <FileExplorerPane
                     resizable
+                    side={diffTreeOnLeft ? "left" : "right"}
                     storageKey="t3code:diff-file-tree-width"
                     defaultWidthFraction={0.4}
                     resizeLabel={gt`Resize Changes files`}

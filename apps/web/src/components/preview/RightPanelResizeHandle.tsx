@@ -9,9 +9,17 @@ interface Props extends Pick<
   handlers: ResizableWidthHandlers;
   className?: string;
   label?: string;
+  edge?: "left" | "right";
 }
 
-export function RightPanelResizeHandle({ handlers, className, label, ...separatorProps }: Props) {
+export function RightPanelResizeHandle({
+  handlers,
+  className,
+  label,
+  edge = "left",
+  ...separatorProps
+}: Props) {
+  const isRight = edge === "right";
   return (
     <div
       role="separator"
@@ -19,14 +27,18 @@ export function RightPanelResizeHandle({ handlers, className, label, ...separato
       aria-orientation="vertical"
       {...separatorProps}
       className={cn(
-        "group absolute inset-y-0 left-0 z-40 w-2 cursor-col-resize touch-none select-none",
+        "group absolute inset-y-0 z-40 w-2 cursor-col-resize touch-none select-none",
+        isRight ? "right-0" : "left-0",
         className,
       )}
       {...handlers}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-transparent transition-colors duration-150 group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 w-px bg-transparent transition-colors duration-150 group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60",
+          isRight ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2",
+        )}
       />
     </div>
   );

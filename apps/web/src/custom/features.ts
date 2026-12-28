@@ -1,30 +1,145 @@
+/* oxlint-disable t3code/no-untranslated-copy -- custom fork feature metadata stays English-only to avoid churning all 11 upstream i18n catalogs */
 import type { ComponentType } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "../lib/storage";
+import { ComposerContextCircleFeature } from "./features/composer-context-circle";
+import { DiffFilenameCollapseFeature } from "./features/diff-filename-collapse";
+import { SidebarHoverFreezeFeature } from "./features/sidebar-hover-freeze";
 
 export interface CustomFeatureDefinition {
   readonly id: string;
   readonly title: string;
   readonly description: string;
   readonly defaultEnabled: boolean;
-  readonly Component: ComponentType;
+  /** Optional React component mounted in CustomRoot when enabled. Omit for CSS-only or upstream-hooked features. */
+  readonly Component?: ComponentType;
+  /** Optional `document.documentElement.dataset` camelCase key mirrored as `"on"` while enabled. */
+  readonly cssDatasetKey?: string;
 }
 
+const STOCK_JUMP_HINT_DELAY_MS = 200;
+const STOCK_WORKING_EXIT_GRACE_MS = 2_000;
+
+export interface CustomSliderDefinition {
+  readonly id: CustomSliderId;
+  readonly title: string;
+  readonly description: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly defaultValue: number;
+  readonly unit: string;
+}
+
+export type CustomSliderId = "jumpHintDelayMs" | "workingExitGraceMs";
+
 /**
- * Register every custom frontend feature here.
- * Each entry appears automatically in Settings -> Custom and mounts inside
- * CustomRoot when enabled (and when Stock mode is off).
+ * Register every custom frontend feature toggle here.
+ * Each entry appears automatically in Settings -> Custom and is disabled
+ * immediately whenever Stock mode is enabled.
  */
-export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [];
+export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
+  {
+    id: "hide-wrapped-icon",
+    title: "Hide Wrapped 2026 sidebar icon",
+    description: "Hide the Wrapped 2026 gift button in the sidebar footer.",
+    defaultEnabled: true,
+    cssDatasetKey: "customHideWrapped",
+  },
+  {
+    id: "diff-filename-collapse",
+    title: "Diff filename click toggles collapse",
+    description:
+      "Left-clicking a filename in the Changes diff viewer expands or collapses the file instead of opening it. Right-click Open / Reveal stays intact.",
+    defaultEnabled: true,
+    Component: DiffFilenameCollapseFeature,
+  },
+  {
+    id: "diff-tree-left",
+    title: "Diff viewer file tree on the left",
+    description:
+      "Place the Changes and PR Code file tree on the left side of the diff viewer with its resize handle on the inner right edge.",
+    defaultEnabled: true,
+  },
+  {
+    id: "composer-context-circle",
+    title: "Composer context usage circle",
+    description:
+      "Restore the circular context-window meter in the chat composer footer with a token breakdown popover.",
+    defaultEnabled: true,
+    Component: ComposerContextCircleFeature,
+  },
+  {
+    id: "sidebar-hover-freeze",
+    title: "Freeze hovered thread on status updates",
+    description:
+      "Keep sidebar rows visually in place while your mouse hovers over a thread card so automatic status updates do not move cards under your cursor.",
+    defaultEnabled: true,
+    Component: SidebarHoverFreezeFeature,
+  },
+  {
+    id: "multi-project-filter",
+    title: "Multi-project sidebar filter on plain click",
+    description:
+      "Toggle multiple projects in the sidebar project picker with plain click or Enter instead of requiring Shift.",
+    defaultEnabled: true,
+  },
+  {
+    id: "activity-sort-without-working-shelf",
+    title: "Status + activity sort when Working shelf is off",
+    description:
+      "When the Working section is disabled, sort Active threads by Done / Needs attention > Working > Idle, then by latest activity.",
+    defaultEnabled: true,
+  },
+];
+
+export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
+  {
+    id: "jumpHintDelayMs",
+    title: "Ctrl 1–9 jump hint delay",
+    description:
+      "How long to hold the jump modifier before 1–9 numbers appear on sidebar cards. Stock default is 200 ms.",
+    min: 0,
+    max: 200,
+    step: 10,
+    defaultValue: STOCK_JUMP_HINT_DELAY_MS,
+    unit: "ms",
+  },
+  {
+    id: "workingExitGraceMs",
+    title: "Working shelf exit grace",
+    description:
+      "How long a finished thread stays in Working before moving back to Active (prevents flicker between continuation runs). Stock default is 2000 ms.",
+    min: 0,
+    max: 2_000,
+    step: 100,
+    defaultValue: STOCK_WORKING_EXIT_GRACE_MS,
+    unit: "ms",
+  },
+];
+
+const FEATURE_BY_ID: ReadonlyMap<string, CustomFeatureDefinition> = new Map(
+  CUSTOM_FEATURES.map((feature) => [feature.id, feature]),
+);
+
+const SLIDER_BY_ID: ReadonlyMap<CustomSliderId, CustomSliderDefinition> = new Map(
+  CUSTOM_SLIDERS.map((slider) => [slider.id, slider]),
+);
 
 const CUSTOM_FEATURES_STORAGE_KEY = "t3code:custom-features:v1";
+// Upstream browser tests assert stock T3 Code behavior; keep custom overrides off by default in Vitest
+// while leaving them enabled in dev/production builds (custom tests opt in via stockMode: false).
+const DEFAULT_STOCK_MODE = import.meta.env.MODE === "test";
 
 interface CustomFeaturesState {
   readonly stockMode: boolean;
   readonly overrides: Readonly<Record<string, boolean>>;
+  readonly sliders: Readonly<Partial<Record<CustomSliderId, number>>>;
   readonly setStockMode: (stockMode: boolean) => void;
   readonly setFeatureEnabled: (id: string, enabled: boolean) => void;
+  readonly setSliderValue: (id: CustomSliderId, value: number) => void;
+  readonly resetSliderValue: (id: CustomSliderId) => void;
   readonly resetAll: () => void;
 }
 
@@ -32,11 +147,18 @@ function createCustomFeaturesStorage() {
   return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);
 }
 
+function clampSliderValue(id: CustomSliderId, value: number): number {
+  const def = SLIDER_BY_ID.get(id);
+  if (!def || !Number.isFinite(value)) return def?.defaultValue ?? 0;
+  return Math.max(def.min, Math.min(def.max, Math.round(value)));
+}
+
 export const useCustomFeaturesStore = create<CustomFeaturesState>()(
   persist(
     (set) => ({
-      stockMode: false,
+      stockMode: DEFAULT_STOCK_MODE,
       overrides: {},
+      sliders: {},
       setStockMode: (stockMode) => set({ stockMode }),
       setFeatureEnabled: (id, enabled) =>
         set((state) => ({
@@ -45,7 +167,20 @@ export const useCustomFeaturesStore = create<CustomFeaturesState>()(
             [id]: enabled,
           },
         })),
-      resetAll: () => set({ stockMode: false, overrides: {} }),
+      setSliderValue: (id, value) =>
+        set((state) => ({
+          sliders: {
+            ...state.sliders,
+            [id]: clampSliderValue(id, value),
+          },
+        })),
+      resetSliderValue: (id) =>
+        set((state) => {
+          const next = { ...state.sliders };
+          delete next[id];
+          return { sliders: next };
+        }),
+      resetAll: () => set({ stockMode: DEFAULT_STOCK_MODE, overrides: {}, sliders: {} }),
     }),
     {
       name: CUSTOM_FEATURES_STORAGE_KEY,
@@ -54,6 +189,7 @@ export const useCustomFeaturesStore = create<CustomFeaturesState>()(
       partialize: (state) => ({
         stockMode: state.stockMode,
         overrides: state.overrides,
+        sliders: state.sliders,
       }),
     },
   ),
@@ -64,4 +200,37 @@ export function isCustomFeatureEnabled(
   feature: CustomFeatureDefinition,
 ): boolean {
   return overrides[feature.id] ?? feature.defaultEnabled;
+}
+
+export function useCustomFeatureActive(id: string): boolean {
+  return useCustomFeaturesStore((state) => {
+    if (state.stockMode) return false;
+    const feature = FEATURE_BY_ID.get(id);
+    if (!feature) return false;
+    return isCustomFeatureEnabled(state.overrides, feature);
+  });
+}
+
+export function getCustomSliderValue(
+  sliders: Readonly<Partial<Record<CustomSliderId, number>>>,
+  slider: CustomSliderDefinition,
+): number {
+  const value = sliders[slider.id];
+  return value === undefined ? slider.defaultValue : clampSliderValue(slider.id, value);
+}
+
+export function getCustomJumpHintDelayMs(): number {
+  const state = useCustomFeaturesStore.getState();
+  if (state.stockMode) return STOCK_JUMP_HINT_DELAY_MS;
+  const def = SLIDER_BY_ID.get("jumpHintDelayMs");
+  if (!def) return STOCK_JUMP_HINT_DELAY_MS;
+  return getCustomSliderValue(state.sliders, def);
+}
+
+export function getCustomWorkingExitGraceMs(): number {
+  const state = useCustomFeaturesStore.getState();
+  if (state.stockMode) return STOCK_WORKING_EXIT_GRACE_MS;
+  const def = SLIDER_BY_ID.get("workingExitGraceMs");
+  if (!def) return STOCK_WORKING_EXIT_GRACE_MS;
+  return getCustomSliderValue(state.sliders, def);
 }

@@ -15,6 +15,7 @@ import {
 } from "@t3tools/shared/pullRequestAnchor";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { textDirection } from "~/textDirection";
+import { useCustomFeatureActive } from "~/custom/features";
 import type {
   CodeViewItem,
   DiffLineAnnotation,
@@ -550,6 +551,7 @@ function PullRequestCodeTab({
     false,
     Schema.Boolean,
   );
+  const diffTreeOnLeft = useCustomFeatureActive("diff-tree-left");
   const [hideTestFiles, setHideTestFiles] = useHideTestFiles();
   const [selectedLines, setSelectedLines] = useState<{
     id: string;
@@ -2156,7 +2158,9 @@ function PullRequestCodeTab({
           </Collapsible>
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div
+        className={cn("flex min-h-0 flex-1 overflow-hidden", diffTreeOnLeft && "flex-row-reverse")}
+      >
         <div
           className="relative min-h-0 min-w-0 flex-1"
           aria-keyshortcuts="Space Shift+Space"
@@ -2203,6 +2207,7 @@ function PullRequestCodeTab({
         {fileTreeOpen ? (
           <FileExplorerPane
             resizable
+            side={diffTreeOnLeft ? "left" : "right"}
             storageKey="t3code:diff-file-tree-width"
             defaultWidth={320}
             defaultWidthFraction={0.4}

@@ -14,6 +14,7 @@ import {
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { threadPullRequestSearchTerms } from "@t3tools/shared/threadPullRequests";
 import * as React from "react";
+import { getCustomJumpHintDelayMs } from "../custom/features";
 import { type M, mSource, msg } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import {
@@ -920,7 +921,7 @@ export function threadShortcutContext(routeThreadRef: ScopedThreadRef | null) {
 }
 
 /** Whether the current modifier combination, including none, has been held unchanged for `delayMs`. */
-function createModifierHoldStore(delayMs: number): ClockStore<boolean> {
+function createModifierHoldStore(getDelayMs: () => number): ClockStore<boolean> {
   const listeners = new Set<() => void>();
   let held = false;
   let stopDeadline = () => {};
@@ -933,7 +934,7 @@ function createModifierHoldStore(delayMs: number): ClockStore<boolean> {
   };
   const onModifiersChange = () => {
     stopDeadline();
-    const deadline = deadlineStore(deadlineAfter(delayMs));
+    const deadline = deadlineStore(deadlineAfter(Math.max(0, getDelayMs())));
     stopDeadline = deadline.subscribe(() => setHeld(true));
     // A deadline another subscriber already passed never notifies a late joiner.
     setHeld(deadline.getSnapshot());
@@ -960,7 +961,7 @@ function createModifierHoldStore(delayMs: number): ClockStore<boolean> {
   };
 }
 
-const threadJumpModifierHold = createModifierHoldStore(THREAD_JUMP_HINT_SHOW_DELAY_MS);
+const threadJumpModifierHold = createModifierHoldStore(getCustomJumpHintDelayMs);
 
 function subscribeToThreadJumpHintInputs(listener: () => void): () => void {
   const unsubscribeHold = threadJumpModifierHold.subscribe(listener);

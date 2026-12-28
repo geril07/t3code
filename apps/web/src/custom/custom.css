@@ -4,3 +4,10 @@
  * Scope rules under `:root[data-custom-frontend="on"]` so toggling Stock mode in
  * Settings -> Custom disables custom styles immediately without a reload.
  */
+
+/* #11: Hide Wrapped 2026 icon from sidebar footer without leaving a layout gap. */
+:root[data-custom-frontend="on"][data-custom-hide-wrapped="on"]
+  [data-slot="sidebar-footer"]
+  [data-slot="sidebar-menu-item"]:has(svg.lucide-gift) {
+  display: none;
+}

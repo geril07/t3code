@@ -236,7 +236,7 @@ interface InboxTrackState {
 
 const EMPTY_INBOX_RETURNS: ReadonlyMap<string, number> = new Map();
 
-export function createInboxReturnTracker() {
+export function createInboxReturnTracker(options?: { readonly getExitGraceMs?: () => number }) {
   const keyOf = (thread: ThreadKeyInput) => `${thread.environmentId}:${thread.id}`;
   const states = new Map<string, InboxTrackState>();
   const returns = new Map<string, number>();
@@ -382,9 +382,10 @@ export function createInboxReturnTracker() {
           // A run end already seen while the thread kept working (background subagents) is not stale.
           const endedLongAgo =
             endedAt !== null && endedAt <= at - STALE_EXIT_MS && previous.endedAt !== endedAt;
-          if (!actionable && !moved && !excluded && !endedLongAgo) {
+          const graceMs = Math.max(0, options?.getExitGraceMs?.() ?? WORKING_EXIT_GRACE_MS);
+          if (!actionable && !moved && !excluded && !endedLongAgo && graceMs > 0) {
             pending = {
-              deadline: previous.pending?.deadline ?? at + WORKING_EXIT_GRACE_MS,
+              deadline: previous.pending?.deadline ?? at + graceMs,
               completedAt,
             };
           }

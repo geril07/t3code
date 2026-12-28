@@ -27,6 +27,15 @@ const MOUNT_POINT_BUDGETS = new Map([
   ["apps/web/src/components/settings/settingsSearch.ts", 14],
   ["apps/web/src/components/settings/SettingsSidebarNav.tsx", 6],
   ["apps/web/src/components/settings/SettingsScopeSentence.tsx", 4],
+  // Approved minimal behavioral hooks (toggled/configured via Settings -> Custom; default-safe in Stock mode):
+  ["packages/client-runtime/src/state/threadInbox.ts", 10],
+  ["apps/web/src/components/Sidebar.logic.ts", 10],
+  ["apps/web/src/components/Sidebar.tsx", 20],
+  ["apps/web/src/components/sidebar/SidebarProjectScopeMenu.tsx", 12],
+  ["apps/web/src/components/preview/RightPanelResizeHandle.tsx", 28],
+  ["apps/web/src/components/files/FileExplorerPane.tsx", 16],
+  ["apps/web/src/components/DiffPanel.tsx", 14],
+  ["apps/web/src/components/pullRequest/PullRequestCodeTab.tsx", 14],
 ]);
 
 function git(args) {
