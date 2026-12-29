@@ -37,6 +37,7 @@ const MOUNT_POINT_BUDGETS = new Map([
   ["apps/web/src/components/files/FileExplorerPane.tsx", 16],
   ["apps/web/src/components/DiffPanel.tsx", 14],
   ["apps/web/src/components/pullRequest/PullRequestCodeTab.tsx", 14],
+  ["apps/web/src/lib/selectionActions.ts", 6],
 ]);
 
 function git(args) {

@@ -108,6 +108,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     defaultEnabled: true,
     Component: CtrlNpNavigationFeature,
   },
+  {
+    id: "selection-toolbar-above-cursor",
+    title: "Place selection actions above cursor",
+    description:
+      "Position the chat selection toolbar (Cite / Ask in side chat) slightly above the mouse cursor instead of directly under it, so clicking again stays on the text.",
+    defaultEnabled: true,
+  },
 ];
 
 export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
@@ -216,6 +223,14 @@ export function isCustomFeatureEnabled(
   feature: CustomFeatureDefinition,
 ): boolean {
   return overrides[feature.id] ?? feature.defaultEnabled;
+}
+
+export function isCustomFeatureActive(id: string): boolean {
+  const state = useCustomFeaturesStore.getState();
+  if (state.stockMode) return false;
+  const feature = FEATURE_BY_ID.get(id);
+  if (!feature) return false;
+  return isCustomFeatureEnabled(state.overrides, feature);
 }
 
 export function useCustomFeatureActive(id: string): boolean {

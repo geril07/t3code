@@ -1,3 +1,5 @@
+import { resolveCustomReleaseToolbarY } from "../custom/selectionToolbarPosition";
+
 export const SELECTION_MULTI_CLICK_INTERVAL_MS = 500;
 const SELECTION_SCROLL_SETTLE_MS = 150;
 const SELECTION_TOOLBAR_GAP = 6;
@@ -42,6 +44,8 @@ export function resolveSelectionToolbarPosition(
     Math.min(release ? release.x - RELEASE_INSET.x : anchorLeft, maxLeft),
   );
   if (release) {
+    const customY = resolveCustomReleaseToolbarY({ release, size, minTop, maxTop });
+    if (customY !== null) return { x, y: customY };
     const onCursor = release.y - RELEASE_INSET.y;
     if (release.x - RELEASE_INSET.x <= maxLeft && onCursor >= minTop && onCursor <= maxTop) {
       return { x, y: onCursor };
