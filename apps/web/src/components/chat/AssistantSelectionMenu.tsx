@@ -1,5 +1,9 @@
 import { useGT } from "gt-react";
-import { MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
+import { MessageCircleIcon, MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
+import {
+  CUSTOM_CHAT_COMMENT_LABEL,
+  useSelectionAnnotationUxActive,
+} from "~/custom/features/selection-annotation-ux";
 import { Button } from "../ui/button";
 import { use, type ComponentPropsWithRef, type MouseEventHandler, type Ref } from "react";
 import { HiddenThreadContext } from "./backgroundThread";
@@ -25,6 +29,7 @@ export function AssistantSelectionMenu({
 }) {
   const hiddenThread = use(HiddenThreadContext);
   const gt = useGT();
+  const customSelectionUx = useSelectionAnnotationUxActive();
   return (
     <div
       ref={ref}
@@ -54,10 +59,16 @@ export function AssistantSelectionMenu({
           aria-label={tooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`}
           onClick={onCite}
         >
-          <QuoteIcon aria-hidden="true" />
+          {customSelectionUx ? (
+            <MessageCircleIcon aria-hidden="true" />
+          ) : (
+            <QuoteIcon aria-hidden="true" />
+          )}
           {tooLong
             ? gt`Shorten selection`
-            : gt({ context: "verb, button that quotes the selected text" })`Cite`}
+            : customSelectionUx
+              ? CUSTOM_CHAT_COMMENT_LABEL
+              : gt({ context: "verb, button that quotes the selected text" })`Cite`}
         </Button>
       ) : null}
       {onAskInSideChat ? (

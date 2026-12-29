@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -20,6 +21,12 @@ import {
 } from "~/lib/selectionActions";
 
 import { dismissChatOverlaysIn } from "../chat/dismissChatOverlaysIn";
+import {
+  FileModalQuoteTooltip,
+  findContainingFileDialog,
+  handleCustomFileQuote,
+  useSelectionAnnotationUxActive,
+} from "~/custom/features/selection-annotation-ux";
 import { Button } from "../ui/button";
 import { usePortalContainer } from "../ui/portal-container";
 
@@ -144,6 +151,7 @@ export function FileSelectionToolbar({
   const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
+  const customSelectionUx = useSelectionAnnotationUxActive();
 
   const isStale =
     activeSelection !== null &&
@@ -231,11 +239,20 @@ export function FileSelectionToolbar({
     if (toolbarElementRef) toolbarElementRef.current = node;
   };
 
-  const handleQuote = () => {
+  const handleQuote = (event: MouseEvent<HTMLButtonElement>) => {
     // A keystroke can change the selection before the pending refresh replaces this snapshot.
     const range = resolveSelection()?.range;
     dismiss();
     if (!range) return;
+    if (customSelectionUx) {
+      handleCustomFileQuote({
+        container,
+        view,
+        shiftKey: event.shiftKey,
+        quote: () => onQuote(range),
+      });
+      return;
+    }
     onQuote(range);
     dismissChatOverlaysIn(view);
   };
@@ -245,6 +262,35 @@ export function FileSelectionToolbar({
     dismiss();
     if (range) onComment?.(range);
   };
+
+  const quoteButton = (
+    <FileModalQuoteTooltip
+      enabled={customSelectionUx && findContainingFileDialog(container) !== null}
+    >
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        aria-label={gt`Quote selection in composer`}
+        onClick={handleQuote}
+      >
+        <QuoteIcon aria-hidden="true" />
+        {gt({ context: "verb, quotes selected code into the prompt" })`Quote`}
+      </Button>
+    </FileModalQuoteTooltip>
+  );
+  const commentButton = onComment ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      aria-label={gt`Comment on selection`}
+      onClick={handleComment}
+    >
+      <MessageCircleIcon aria-hidden="true" />
+      {gt({ context: "verb, adds a comment on selected code" })`Comment`}
+    </Button>
+  ) : null;
 
   return createPortal(
     <div
@@ -265,28 +311,17 @@ export function FileSelectionToolbar({
         }
       }}
     >
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        aria-label={gt`Quote selection in composer`}
-        onClick={handleQuote}
-      >
-        <QuoteIcon aria-hidden="true" />
-        {gt({ context: "verb, quotes selected code into the prompt" })`Quote`}
-      </Button>
-      {onComment ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-label={gt`Comment on selection`}
-          onClick={handleComment}
-        >
-          <MessageCircleIcon aria-hidden="true" />
-          {gt({ context: "verb, adds a comment on selected code" })`Comment`}
-        </Button>
-      ) : null}
+      {customSelectionUx ? (
+        <>
+          {commentButton}
+          {quoteButton}
+        </>
+      ) : (
+        <>
+          {quoteButton}
+          {commentButton}
+        </>
+      )}
     </div>,
     portalContainer ?? view.document.body,
   );

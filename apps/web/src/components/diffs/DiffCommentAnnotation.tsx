@@ -19,6 +19,7 @@ import {
 import { markdownProseDirection } from "~/textDirection";
 
 import { isCommentSubmitShortcut } from "./commentSubmitShortcut";
+import { useSelectionAnnotationUxActive } from "~/custom/features/selection-annotation-ux";
 
 interface DiffCommentSecondaryAction {
   readonly label: string;
@@ -68,6 +69,7 @@ export function DiffCommentAnnotation({
 }: DiffCommentAnnotationProps) {
   const gt = useGT();
   const messages = useMessages();
+  const customSelectionUx = useSelectionAnnotationUxActive();
   const [localDraftText, setLocalDraftText] = useState("");
   const displayedText = kind === "draft" && !onTextChange ? localDraftText : text;
   const trimmedText = displayedText.trim();
@@ -127,6 +129,23 @@ export function DiffCommentAnnotation({
 
   const shortcut = `${isMacPlatform(navigator.platform) ? "⌘" : "Ctrl"} + Enter`;
 
+  const renderSecondaryButton = (speech?: TextFieldSpeech) =>
+    secondaryAction ? (
+      <Button
+        size="xs"
+        variant={customSelectionUx ? "ghost-muted" : "outline"}
+        disabled={
+          speech?.preparing ||
+          pending ||
+          (!speech?.blocksSubmission && !secondaryAction.allowEmpty && !trimmedText)
+        }
+        onClick={() => submit(speech, secondaryAction.onAction, secondaryAction.allowEmpty)}
+      >
+        {secondaryAction.icon}
+        {secondaryAction.label}
+      </Button>
+    ) : null;
+
   // Pierre hides native carets and selection; textarea comments need their own visible feedback.
   const renderDraft = (speech?: TextFieldSpeech) => (
     <div
@@ -179,6 +198,7 @@ export function DiffCommentAnnotation({
         />
       </TextFieldDictationCover>
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
+        {customSelectionUx ? renderSecondaryButton(speech) : null}
         <span className="mr-auto text-3xs text-muted-foreground/70">
           {gt`${{ shortcut }} to send`}
         </span>
@@ -186,21 +206,7 @@ export function DiffCommentAnnotation({
         <Button variant="ghost-muted" size="xs" onClick={onCancel}>
           <T>Cancel</T>
         </Button>
-        {secondaryAction ? (
-          <Button
-            size="xs"
-            variant="outline"
-            disabled={
-              speech?.preparing ||
-              pending ||
-              (!speech?.blocksSubmission && !secondaryAction.allowEmpty && !trimmedText)
-            }
-            onClick={() => submit(speech, secondaryAction.onAction, secondaryAction.allowEmpty)}
-          >
-            {secondaryAction.icon}
-            {secondaryAction.label}
-          </Button>
-        ) : null}
+        {customSelectionUx ? null : renderSecondaryButton(speech)}
         <Button
           size="xs"
           disabled={speech?.preparing || pending || (!speech?.blocksSubmission && !trimmedText)}

@@ -1,7 +1,5 @@
-/* oxlint-disable t3code/no-untranslated-copy -- custom fork UI stays English-only to avoid i18n catalog churn */
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { QuoteIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -12,7 +10,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { dismissChatOverlaysIn } from "~/components/chat/dismissChatOverlaysIn";
 import { DiffCommentAnnotation } from "~/components/diffs/DiffCommentAnnotation";
 import {
   formatFileCommentRange,
@@ -28,7 +25,6 @@ import {
 import { countLineBreaks } from "~/components/files/fullFileText";
 import { markdownPieces, type MarkdownPiece } from "~/components/files/markdownPieces";
 import { useComposerDraftStore, type DraftId } from "~/composerDraftStore";
-import { useOwnerWindow } from "~/lib/ownerWindow";
 import {
   buildFileReviewComment,
   fileReviewCommentMatches,
@@ -482,7 +478,6 @@ function RenderedMarkdownAnnotationsActive({
   pieces: providedPieces,
   children,
 }: RenderedMarkdownAnnotationsHostProps) {
-  const view = useOwnerWindow();
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [draft, setDraft] = useState<DraftMarkdownComment | null>(null);
   const [anchorsByCommentId, setAnchorsByCommentId] = useState<
@@ -684,27 +679,6 @@ function RenderedMarkdownAnnotationsActive({
     setDraft(null);
   };
 
-  const handleQuoteFromDraft = (entryId: string, text: string) => {
-    if (text.trim().length > 0) {
-      handleComment(entryId, text);
-      return;
-    }
-    if (draft?.id !== entryId) return;
-    addReviewComment(
-      composerDraftTarget,
-      buildFileReviewComment({
-        id: draft.id,
-        filePath: relativePath,
-        startLine: draft.startLine,
-        endLine: draft.endLine,
-        text: "",
-        contents,
-      }),
-    );
-    setDraft(null);
-    dismissChatOverlaysIn(view);
-  };
-
   return (
     <>
       <div ref={setContainer} className="flex min-h-0 flex-1 flex-col">
@@ -745,16 +719,6 @@ function RenderedMarkdownAnnotationsActive({
                     onCancel={() => handleCancel(entry.id)}
                     onComment={(text) => handleComment(entry.id, text)}
                     onDelete={() => handleDelete(entry.id)}
-                    {...(entry.kind === "draft"
-                      ? {
-                          secondaryAction: {
-                            label: "Quote",
-                            icon: <QuoteIcon className="size-3" aria-hidden="true" />,
-                            allowEmpty: true,
-                            onAction: (text: string) => handleQuoteFromDraft(entry.id, text),
-                          },
-                        }
-                      : {})}
                   />
                 </div>
               );

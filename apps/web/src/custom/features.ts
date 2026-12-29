@@ -141,6 +141,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     Component: TerminalToolbarHeaderDockFeature,
     cssDatasetKey: "customTerminalToolbarDock",
   },
+  {
+    id: "selection-annotation-ux",
+    title: "Consistent selection actions & file modal quoting",
+    description:
+      "Put Comment first with a consistent icon in chat and files, move the secondary Quote button to the left of diff/gutter comment boxes, and keep the file modal open on Quote (Shift+Click to jump to chat).",
+    defaultEnabled: true,
+  },
 ];
 
 export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
