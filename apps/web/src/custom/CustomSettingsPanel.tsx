@@ -13,6 +13,8 @@ import {
   isCustomFeatureEnabled,
   useCustomFeaturesStore,
 } from "./features";
+import { ProjectProfilesSection } from "./ProjectProfilesSection";
+import { RepositoryLinksSection } from "./RepositoryLinksSection";
 
 export function CustomSettingsPanel() {
   const stockMode = useCustomFeaturesStore((state) => state.stockMode);
@@ -57,6 +59,10 @@ export function CustomSettingsPanel() {
           />
         ) : null}
       </SettingsSection>
+
+      <ProjectProfilesSection disabled={stockMode} />
+
+      <RepositoryLinksSection disabled={stockMode} />
 
       <SettingsSection id="custom-timings" title="Timings">
         {CUSTOM_SLIDERS.map((slider) => {
