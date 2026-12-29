@@ -123,6 +123,7 @@ import FileBrowserPanel from "./FileBrowserPanel";
 import { FileExplorerPane } from "./FileExplorerPane";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
+import { RenderedMarkdownAnnotationsHost } from "~/custom/features/rendered-markdown-annotations";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
 import { markdownPieces } from "./markdownPieces";
 import { createPositionMemory, PreviewPositionKey, previewPositionKey } from "./previewPosition";
@@ -1501,8 +1502,10 @@ function EditableFileSurface({
 
 function RenderedMarkdownSurface({
   environmentId,
+  projectId,
   cwd,
   relativePath,
+  composerDraftTarget,
   contents,
   threadRef,
   workspaceMutationId,
@@ -1511,7 +1514,6 @@ function RenderedMarkdownSurface({
 }: Omit<
   EditableFileSurfaceProps,
   | "resolvedTheme"
-  | "composerDraftTarget"
   | "revealLine"
   | "revealRequestId"
   | "wordWrap"
@@ -1525,6 +1527,7 @@ function RenderedMarkdownSurface({
   const saveTarget = { environmentId, cwd, relativePath };
   useFileSaveSession(saveTarget, onPendingChange);
   const math = useClientSettings((settings) => settings.mathRenderingEnabled);
+  const pieces = markdownPieces(contents, math);
   const onTaskListChange = readOnly
     ? undefined
     : ({ markerOffset, checked }: { readonly markerOffset: number; readonly checked: boolean }) => {
@@ -1537,15 +1540,25 @@ function RenderedMarkdownSurface({
       };
 
   return (
-    <ChunkedMarkdown
-      text={contents}
-      pieces={markdownPieces(contents, math)}
-      cwd={cwd}
+    <RenderedMarkdownAnnotationsHost
+      environmentId={environmentId}
+      projectId={projectId}
       relativePath={relativePath}
-      threadRef={threadRef}
-      workspaceMutationId={workspaceMutationId}
-      onTaskListChange={onTaskListChange}
-    />
+      composerDraftTarget={composerDraftTarget}
+      contents={contents}
+      math={math}
+      pieces={pieces}
+    >
+      <ChunkedMarkdown
+        text={contents}
+        pieces={pieces}
+        cwd={cwd}
+        relativePath={relativePath}
+        threadRef={threadRef}
+        workspaceMutationId={workspaceMutationId}
+        onTaskListChange={onTaskListChange}
+      />
+    </RenderedMarkdownAnnotationsHost>
   );
 }
 
@@ -2416,8 +2429,10 @@ function FilePreviewPanelContent({
               <RenderedMarkdownSurface
                 key={relativePath}
                 environmentId={environmentId}
+                projectId={projectId}
                 cwd={cwd}
                 relativePath={relativePath}
+                composerDraftTarget={composerDraftTarget}
                 threadRef={threadRef}
                 contents={file.data.contents}
                 // A refresh re-mints embedded images too; their cached URLs keep the old bytes.

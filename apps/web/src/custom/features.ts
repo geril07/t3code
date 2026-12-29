@@ -124,6 +124,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
       "Position the chat selection toolbar (Cite / Ask in side chat) slightly above the mouse cursor instead of directly under it, so clicking again stays on the text.",
     defaultEnabled: true,
   },
+  {
+    id: "rendered-markdown-annotations",
+    title: "Inline annotations in rendered Markdown",
+    description:
+      "Select text in rendered Markdown file previews to quote or add inline review comments synced with source view and the composer.",
+    defaultEnabled: true,
+  },
 ];
 
 export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
