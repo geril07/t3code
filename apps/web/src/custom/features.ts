@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "../lib/storage";
+import { CommandPaletteDirectEscapeFeature } from "./features/command-palette-direct-escape";
 import { ComposerContextCircleFeature } from "./features/composer-context-circle";
 import { CtrlNpNavigationFeature } from "./features/ctrl-np-navigation";
 import { DiffFilenameCollapseFeature } from "./features/diff-filename-collapse";
@@ -107,6 +108,14 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
       "Translate Ctrl+N and Ctrl+P to ArrowDown and ArrowUp in menus, listboxes, expanded comboboxes, command palettes, and composer completions (including non-Latin layouts), leaving terminals and normal typing untouched.",
     defaultEnabled: true,
     Component: CtrlNpNavigationFeature,
+  },
+  {
+    id: "command-palette-direct-escape",
+    title: "Direct Escape close for standalone pickers",
+    description:
+      "Close direct-opened dialogs (Ctrl+P file search, Ctrl+Shift+F content search, New Thread project picker, Add Project entry, Change Theme) directly on Escape instead of falling back to the root Command Palette. Submenus opened from Ctrl+K still step back.",
+    defaultEnabled: true,
+    Component: CommandPaletteDirectEscapeFeature,
   },
   {
     id: "selection-toolbar-above-cursor",
