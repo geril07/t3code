@@ -11,3 +11,27 @@
   [data-slot="sidebar-menu-item"]:has(svg.lucide-gift) {
   display: none;
 }
+
+/* Dock right-panel single-terminal toolbar into the tabbar and hover-reveal in the bottom drawer. */
+:root[data-custom-frontend="on"][data-custom-terminal-toolbar-dock="on"]
+  [data-thread-terminal-drawer][data-terminal-owner="right-panel"]
+  > .pointer-events-none.absolute.right-2.top-2 {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+:root[data-custom-frontend="on"][data-custom-terminal-toolbar-dock="on"]
+  [data-thread-terminal-drawer][data-terminal-owner="drawer"]
+  > .pointer-events-none.absolute.right-2.top-2
+  > div {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+:root[data-custom-frontend="on"][data-custom-terminal-toolbar-dock="on"]
+  [data-thread-terminal-drawer][data-terminal-owner="drawer"]
+  > .pointer-events-none.absolute.right-2.top-2
+  > div:is(:hover, :focus-within) {
+  opacity: 1;
+}

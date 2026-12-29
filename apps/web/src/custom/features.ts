@@ -8,6 +8,7 @@ import { ComposerContextCircleFeature } from "./features/composer-context-circle
 import { CtrlNpNavigationFeature } from "./features/ctrl-np-navigation";
 import { DiffFilenameCollapseFeature } from "./features/diff-filename-collapse";
 import { SidebarHoverFreezeFeature } from "./features/sidebar-hover-freeze";
+import { TerminalToolbarHeaderDockFeature } from "./features/terminal-toolbar-header-dock";
 
 export interface CustomFeatureDefinition {
   readonly id: string;
@@ -130,6 +131,15 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     description:
       "Select text in rendered Markdown file previews to quote or add inline review comments synced with source view and the composer.",
     defaultEnabled: true,
+  },
+  {
+    id: "terminal-toolbar-header-dock",
+    title: "Dock terminal toolbar into panel header",
+    description:
+      "Move the floating single-terminal actions (split, new, close) into the right-panel header bar so they never overlap terminal output, and hover-reveal them in the bottom drawer.",
+    defaultEnabled: true,
+    Component: TerminalToolbarHeaderDockFeature,
+    cssDatasetKey: "customTerminalToolbarDock",
   },
 ];
 
