@@ -1,0 +1,108 @@
+name: Custom Frontend Release
+
+on:
+  push:
+    branches:
+      - custom
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: custom-frontend-release
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    name: Build & publish custom frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args:
+              - --ignore-scripts
+              - --filter=@t3tools/web...
+
+      - name: Build web app
+        shell: bash
+        run: |
+          set -euo pipefail
+          vp run --filter @t3tools/web build
+          test -f apps/web/dist/index.html
+
+      - name: Package dist and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          out_dir="${RUNNER_TEMP}/custom-frontend-release"
+          rm -rf "$out_dir"
+          mkdir -p "$out_dir"
+
+          (
+            cd apps/web/dist
+            zip -qr "${out_dir}/t3-custom-frontend.zip" . -x '*.map' '**/*.map'
+          )
+
+          sha256="$(sha256sum "${out_dir}/t3-custom-frontend.zip" | awk '{print $1}')"
+          base_version="$(node -p "require('./apps/web/package.json').version")"
+          built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          cat > "${out_dir}/manifest.json" <<EOF
+          {
+            "commit": "${GITHUB_SHA}",
+            "shortCommit": "${GITHUB_SHA:0:8}",
+            "baseVersion": "${base_version}",
+            "builtAt": "${built_at}",
+            "asset": "t3-custom-frontend.zip",
+            "sha256": "${sha256}"
+          }
+          EOF
+
+          ls -lh "$out_dir"
+          cat "${out_dir}/manifest.json"
+
+      - name: Publish rolling release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="custom-frontend-latest"
+          out_dir="${RUNNER_TEMP}/custom-frontend-release"
+          base_version="$(node -p "require('./apps/web/package.json').version")"
+          notes="Built from \`${GITHUB_SHA:0:8}\` (T3 web base \`v${base_version}\`)."
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$tag" "${GITHUB_SHA}"
+          git push -f origin "refs/tags/${tag}"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "${out_dir}/t3-custom-frontend.zip" \
+              "${out_dir}/manifest.json" \
+              --clobber
+            gh release edit "$tag" \
+              --title "Custom Frontend (latest)" \
+              --notes "$notes"
+          else
+            gh release create "$tag" \
+              "${out_dir}/t3-custom-frontend.zip" \
+              "${out_dir}/manifest.json" \
+              --title "Custom Frontend (latest)" \
+              --notes "$notes"
+          fi
