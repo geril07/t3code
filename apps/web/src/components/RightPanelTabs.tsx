@@ -395,20 +395,20 @@ function RightPanelEmptyState(props: {
 
   const actions = [
     {
-      label: msg("Browser"),
-      icon: Globe2,
-      shortcut: "B",
-      available: props.browserAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.browser),
-      onClick: props.onAddBrowser,
-    },
-    {
       label: msg("Terminal"),
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.terminal),
       onClick: props.onAddTerminal,
+    },
+    {
+      label: msg("Diff"),
+      icon: FileDiff,
+      shortcut: "D",
+      available: props.diffAvailable,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.diff),
+      onClick: props.onAddDiff,
     },
     {
       label: msg("Files"),
@@ -419,12 +419,12 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddFiles,
     },
     {
-      label: msg("Diff"),
-      icon: FileDiff,
-      shortcut: "D",
-      available: props.diffAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.diff),
-      onClick: props.onAddDiff,
+      label: msg("Browser"),
+      icon: Globe2,
+      shortcut: "B",
+      available: props.browserAvailable,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.browser),
+      onClick: props.onAddBrowser,
     },
     {
       label: msg("Pull request"),
@@ -1369,20 +1369,20 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
 
   const addSurfaceActions = [
     {
-      label: msg("Browser"),
-      icon: Globe2,
-      shortcut: "B",
-      available: props.browserAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.browser),
-      onClick: props.onAddBrowser,
-    },
-    {
       label: msg("Terminal"),
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.terminal),
       onClick: props.onAddTerminal,
+    },
+    {
+      label: msg("Diff"),
+      icon: FileDiff,
+      shortcut: "D",
+      available: props.diffAvailable,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
+      onClick: props.onAddDiff,
     },
     {
       label: msg("Files"),
@@ -1393,12 +1393,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddFiles,
     },
     {
-      label: msg("Diff"),
-      icon: FileDiff,
-      shortcut: "D",
-      available: props.diffAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
-      onClick: props.onAddDiff,
+      label: msg("Browser"),
+      icon: Globe2,
+      shortcut: "B",
+      available: props.browserAvailable,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.browser),
+      onClick: props.onAddBrowser,
     },
     {
       label: msg("Pull request"),
