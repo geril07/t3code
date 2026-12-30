@@ -1,19 +1,32 @@
+/* oxlint-disable t3code/no-untranslated-copy -- custom fork UI stays English-only to avoid i18n catalog churn */
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import { useEffect } from "react";
+import { isCustomFeatureActive } from "../features";
 
 function isElement(node: unknown): node is Element {
   return typeof node === "object" && node !== null && "nodeType" in node && node.nodeType === 1;
 }
 
+export function getCustomDiffOpenInTabMenuItem(
+  onOpenInTab?: () => void,
+): readonly ContextMenuItem<"open-in-tab">[] {
+  if (!onOpenInTab || !isCustomFeatureActive("diff-filename-collapse")) {
+    return [];
+  }
+  return [{ id: "open-in-tab", label: "Open in tab" }];
+}
+
 /**
- * #4: Intercept left-clicks on diff filenames inside DiffPanel so they toggle
- * collapse instead of opening the file. Right-click Open / Reveal stays intact
- * because only `click` is intercepted and `[data-title]` keeps pointer events.
+ * #4: Intercept plain left-clicks on diff filenames inside DiffPanel so they toggle
+ * collapse instead of opening the file. Ctrl/Cmd+Click still opens the file in a tab,
+ * and right-click gains an "Open in tab" entry alongside Open / Reveal.
  */
 export function DiffFilenameCollapseFeature() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- attaches and cleans up the window capture listener for diff filename clicks
   useEffect(() => {
     const onClickCapture = (event: MouseEvent) => {
       if (event.button !== 0 || event.defaultPrevented) return;
+      if (event.metaKey || event.ctrlKey) return;
       const path = event.composedPath().filter(isElement);
       if (path.some((node) => node.matches("button, a"))) return;
 

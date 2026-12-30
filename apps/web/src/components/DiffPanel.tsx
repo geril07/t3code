@@ -2077,6 +2077,10 @@ export default function DiffPanel({
                     if (!filePath) return;
                     event.preventDefault();
                     const repositoryFile = repositoryFileTarget(filePath);
+                    const onOpenInTab =
+                      panelThreadRef !== null && repositoryFile?.threadPath !== null
+                        ? () => openDiffFile(filePath)
+                        : undefined;
                     onFileContextMenu(
                       repositoryFile?.cwd === undefined
                         ? {
@@ -2084,11 +2088,13 @@ export default function DiffPanel({
                             filePath,
                             workspaceRoot: activeCwd,
                             repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+                            ...(onOpenInTab ? { onOpenInTab } : {}),
                           }
                         : {
                             environmentId: activeThread?.environmentId ?? null,
                             filePath: repositoryFile.path,
                             workspaceRoot: repositoryFile.cwd,
+                            ...(onOpenInTab ? { onOpenInTab } : {}),
                           },
                       event,
                     );
