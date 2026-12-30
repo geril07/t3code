@@ -29,6 +29,7 @@ const MOUNT_POINT_BUDGETS = new Map([
   ["apps/web/src/components/settings/SettingsSidebarNav.tsx", 6],
   ["apps/web/src/components/settings/SettingsScopeSentence.tsx", 4],
   ["apps/web/src/components/settings/settingsScopeNavigation.ts", 10],
+  ["apps/web/src/components/settings/ProjectDefaultsSettings.tsx", 16],
   // Approved minimal behavioral hooks (toggled/configured via Settings -> Custom; default-safe in Stock mode):
   ["packages/client-runtime/src/state/threadInbox.ts", 10],
   ["packages/terminal-ghostty/src/renderer.ts", 72],

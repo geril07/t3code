@@ -8,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 
 import { useClientSettings } from "../../hooks/useSettings";
+import { useExplicitAutomaticDefaultModelDisplay } from "../../custom/features/explicit-automatic-default-model";
 import {
   defaultModelSelectionsAreMixed,
   getCustomModelOptionsByInstance,
@@ -98,6 +99,10 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   const automaticModel =
     targets.length > 0 &&
     targets.every((candidate) => candidate.settings.defaultModelSelection === null);
+  const automaticModelDisplay = useExplicitAutomaticDefaultModelDisplay({
+    automaticModel,
+    mixedModel,
+  });
   const mixedFallback = useScopedSettingsMixed(["fallbackModelSelection"]);
   const fallbackSelection = settings.fallbackModelSelection ?? selection;
   const fallbackEntry = entries.find((entry) => entry.instanceId === fallbackSelection?.instanceId);
@@ -195,7 +200,9 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
                       ? gt`Automatic (mixed)`
                       : gt({ context: "values differ across targets" })`Mixed`,
                   }
-                : {})}
+                : automaticModelDisplay.triggerLabel !== undefined
+                  ? { triggerLabel: automaticModelDisplay.triggerLabel }
+                  : {})}
               getModelDisabledReason={modelDisabledReason}
               onOpenProviderSetup={(instanceId) => {
                 if (representative)
@@ -208,7 +215,11 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
                 setModel(pickModelSelection(mixedModel ? null : selection, instanceId, model))
               }
             />
-            {!mixedModel && !presentation.providerNote && !effortDisabledReason && activeEntry ? (
+            {!mixedModel &&
+            !automaticModelDisplay.hideTraitsPicker &&
+            !presentation.providerNote &&
+            !effortDisabledReason &&
+            activeEntry ? (
               <TraitsPicker
                 provider={activeEntry.driverKind}
                 models={activeEntry.models}

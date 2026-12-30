@@ -187,6 +187,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
       "Put Comment first with a consistent icon in chat and files, move the secondary Quote button to the left of diff/gutter comment boxes, and keep the file modal open on Quote (Shift+Click to jump to chat).",
     defaultEnabled: true,
   },
+  {
+    id: "explicit-automatic-default-model",
+    title: "Show Automatic (last used) when default model is unset",
+    description:
+      "When no default model is pinned in Settings, show 'Automatic (last used)' and hide the effort picker instead of displaying an auto-selected fallback model name.",
+    defaultEnabled: true,
+  },
 ];
 
 export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
