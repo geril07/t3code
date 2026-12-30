@@ -87,9 +87,6 @@ jobs:
           notes="Built from \`${GITHUB_SHA:0:8}\` (T3 web base \`v${base_version}\`)."
 
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" \
-              -f sha="${GITHUB_SHA}" \
-              -F force=true >/dev/null
             gh release upload "$tag" \
               "${out_dir}/t3-custom-frontend.zip" \
               "${out_dir}/manifest.json" \
