@@ -1,4 +1,5 @@
 import { startPaletteThreadDrag } from "./CommandPalette.drag";
+import { useCustomFeatureActive } from "~/custom/features";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
@@ -133,10 +134,17 @@ interface CommandPaletteVirtualizedResultsProps extends Omit<
   onHoverItem?: (value: string) => void;
 }
 
+const NOOP_SCROLL_INTO_VIEW = () => {};
+
+function suppressVirtualizedScrollIntoView(node: HTMLElement | null) {
+  if (node) node.scrollIntoView = NOOP_SCROLL_INTO_VIEW;
+}
+
 /** Pass flat items with virtualized to Command, scroll highlights via listRef, and handle Enter for
  * unmounted rows. */
 export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualizedResultsProps) {
   const { listRef } = props;
+  const fastVirtualized = useCustomFeatureActive("virtualized-file-picker");
   // The palette rebuilds its handler every render; a stable one keeps rows from re-rendering.
   const onExecuteItem = useStableCallback(props.onExecuteItem);
   const onHoverItem = useStableCallback((value: string) => props.onHoverItem?.(value));
@@ -169,6 +177,7 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
         ref={scrollRef}
         data={props.rows}
         initialScrollOffset={0}
+        recycleItems={fastVirtualized}
         keyExtractor={(row) => row.key}
         itemsAreEqual={commandPaletteRowsAreEqual}
         getItemType={(row) => row.kind}
@@ -190,6 +199,7 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
               isPending={props.pendingItemValue === row.item.value}
               onExecuteItem={onExecuteItem}
               onHoverItem={onHoverItem}
+              suppressScrollIntoView={fastVirtualized}
             />
           )
         }
@@ -334,6 +344,7 @@ const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
   keybindings: ResolvedKeybindingsConfig;
   onExecuteItem: (item: CommandPaletteActionItem | CommandPaletteSubmenuItem) => void;
   onHoverItem?: (value: string) => void;
+  suppressScrollIntoView?: boolean;
 }) {
   const shortcutLabel = props.item.shortcutCommand
     ? shortcutLabelForCommand(
@@ -345,6 +356,7 @@ const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
 
   return (
     <CommandItem
+      ref={props.suppressScrollIntoView ? suppressVirtualizedScrollIntoView : undefined}
       {...(props.index === undefined ? {} : { index: props.index })}
       value={props.item.value}
       active={props.isActive}

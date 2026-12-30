@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 
 import type { MessageResolver } from "~/i18n/messages";
 
+import { useCustomFeatureActive } from "~/custom/features";
+import { VirtualizedOpenProjectFilePicker } from "~/custom/features/VirtualizedProjectFilePicker";
 import { useActiveProjectTarget, type ActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { useDelayedStatus } from "~/hooks/useDelayedStatus";
 import { useTheme } from "~/hooks/useTheme";
@@ -194,9 +196,14 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
 
 export function ProjectFilePicker(props: ProjectFilePickerProps) {
   const target = useActiveProjectTarget();
+  const useVirtualized = useCustomFeatureActive("virtualized-file-picker");
 
   if (!target) {
     return <EmptyProjectFilePicker />;
+  }
+
+  if (useVirtualized) {
+    return <VirtualizedOpenProjectFilePicker setOpen={props.setOpen} target={target} />;
   }
 
   return <OpenProjectFilePicker setOpen={props.setOpen} target={target} />;

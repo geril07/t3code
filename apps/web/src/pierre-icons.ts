@@ -74,13 +74,23 @@ export function resolvePierreIconForEntry(
     : icon;
 }
 
-function resolveFileIcon(pathValue: string) {
+const FILE_ICON_CACHE_MAX = 4096;
+const fileIconCache = new Map<string, PierreIconResolution | null>();
+
+function resolveFileIcon(pathValue: string): PierreIconResolution | null {
+  const cached = fileIconCache.get(pathValue);
+  if (cached !== undefined) return cached;
   const icon = completeIconResolver.resolveIcon("file-tree-icon-file", pathValue);
   // @pierre/trees reads extensions from plain objects, so `.constructor` resolves to Object.prototype.
   const token: unknown = icon?.token;
-  return token === undefined || typeof token === "string"
-    ? icon
-    : completeIconResolver.resolveIcon("file-tree-icon-file", "file");
+  const resolved =
+    token === undefined || typeof token === "string"
+      ? icon
+      : completeIconResolver.resolveIcon("file-tree-icon-file", "file");
+  const normalized = resolved ?? null;
+  if (fileIconCache.size >= FILE_ICON_CACHE_MAX) fileIconCache.clear();
+  fileIconCache.set(pathValue, normalized);
+  return normalized;
 }
 
 const DOCUMENT_CHIP_KINDS: Readonly<Record<string, ContextChipAccentKind>> = {

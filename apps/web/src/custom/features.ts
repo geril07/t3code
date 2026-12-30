@@ -158,6 +158,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     defaultEnabled: false,
   },
   {
+    id: "virtualized-file-picker",
+    title: "Virtualized file search picker (Ctrl+P)",
+    description:
+      "Render Ctrl+P file search results with LegendList virtualization and an external highlight store to avoid 200-row re-renders and synchronous scrollIntoView layout thrash.",
+    defaultEnabled: true,
+  },
+  {
     id: "selection-annotation-ux",
     title: "Consistent selection actions & file modal quoting",
     description:
