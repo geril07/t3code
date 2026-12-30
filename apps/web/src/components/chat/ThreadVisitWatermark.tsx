@@ -7,15 +7,12 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "../../connection/catalog";
+import { getSmartReadTrackerAtom, useSmartReadThread } from "../../custom/smartRead";
 import { useThreadHtmlPreviewTheme } from "../../hooks/useHtmlRenderTheme";
-import { getDocumentActivity, subscribeDocumentActivity } from "../../lib/documentActivity";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { useUiStateStore } from "../../uiStateStore";
 import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 import { threadOpens } from "~/state/threadOpens";
-
-// A thread pop-out is viewed through its own window, so each window has its own tracker.
-const threadVisitTrackers = new WeakMap<Window, ReturnType<typeof createThreadVisitTracker>>();
 
 // A scheduled wake can take effect without a newer server update, so the
 // tracker is told when one does and can clear Woke at once.
@@ -38,34 +35,32 @@ const wakeAwareVisitShell = Atom.family((key: string) => {
   }).pipe(Atom.withLabel(`web-thread-visit-shell:${key}`));
 });
 
-function threadVisitTrackerFor(view: Window) {
-  const existing = threadVisitTrackers.get(view);
-  if (existing) return existing;
-  const isViewed = () => {
-    const activity = getDocumentActivity(view);
-    return activity.visible && activity.focused;
-  };
-  const tracker = createThreadVisitTracker({
+function createWindowVisitTracker(viewingAtom: Atom.Atom<boolean>) {
+  return createThreadVisitTracker({
     threadOpens,
     threadShellAtom: (ref) => wakeAwareVisitShell(threadKey(ref)),
     sessionGenerationAtom: environmentCatalog.sessionGenerationAtom,
     visit: threadEnvironment.visit,
     markLocalVisit: (ref, visitedAt) =>
       useUiStateStore.getState().markThreadVisited(scopedThreadKey(ref), visitedAt),
-    viewingAtom: Atom.make((get) => {
-      get.addFinalizer(subscribeDocumentActivity(() => get.setSelf(isViewed()), view));
-      return isViewed();
-    }).pipe(Atom.withLabel("document-viewed")),
+    viewingAtom,
   });
-  threadVisitTrackers.set(view, tracker);
-  return tracker;
 }
 
 // The visit watermark is the one part of the chat view that follows the
 // shell's updatedAt, which ticks while a run streams. The tracker subscribes to
 // it outside React, so ChatView keeps reading the quiet shell.
 export function ThreadVisitWatermark(props: { readonly threadRef: ScopedThreadRef }) {
-  useAtomMount(threadVisitTrackerFor(useOwnerWindow())(props.threadRef));
+  const view = useOwnerWindow();
+  const shellAtom = wakeAwareVisitShell(threadKey(props.threadRef));
+  const trackerAtom = getSmartReadTrackerAtom(
+    view,
+    props.threadRef,
+    shellAtom,
+    createWindowVisitTracker,
+  );
+  useSmartReadThread(view, props.threadRef, shellAtom);
+  useAtomMount(trackerAtom);
   useThreadHtmlPreviewTheme(props.threadRef);
   return null;
 }

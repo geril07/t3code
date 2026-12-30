@@ -25,6 +25,8 @@ export interface CustomFeatureDefinition {
 
 const STOCK_JUMP_HINT_DELAY_MS = 200;
 const STOCK_WORKING_EXIT_GRACE_MS = 2_000;
+const DEFAULT_SMART_READ_SHORT_DWELL_MS = 2_500;
+const DEFAULT_SMART_READ_LONG_DWELL_MS = 10_000;
 
 export interface CustomSliderDefinition {
   readonly id: CustomSliderId;
@@ -37,7 +39,11 @@ export interface CustomSliderDefinition {
   readonly unit: string;
 }
 
-export type CustomSliderId = "jumpHintDelayMs" | "workingExitGraceMs";
+export type CustomSliderId =
+  | "jumpHintDelayMs"
+  | "workingExitGraceMs"
+  | "smartReadShortDwellMs"
+  | "smartReadLongDwellMs";
 
 /**
  * Register every custom frontend feature toggle here.
@@ -194,6 +200,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
       "When no default model is pinned in Settings, show 'Automatic (last used)' and hide the effort picker instead of displaying an auto-selected fallback model name.",
     defaultEnabled: true,
   },
+  {
+    id: "smart-thread-read",
+    title: "Smart thread read delay",
+    description:
+      "Keep finished threads unread on quick peeks. Short replies mark read after a brief dwell; long replies require scrolling to see the start and end or staying active longer; typing or acting in the thread marks read immediately.",
+    defaultEnabled: true,
+  },
 ];
 
 export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
@@ -217,6 +230,28 @@ export const CUSTOM_SLIDERS: readonly CustomSliderDefinition[] = [
     max: 2_000,
     step: 100,
     defaultValue: STOCK_WORKING_EXIT_GRACE_MS,
+    unit: "ms",
+  },
+  {
+    id: "smartReadShortDwellMs",
+    title: "Smart read short dwell",
+    description:
+      "Minimum focused viewing time before marking a fitting reply as read (and before scroll-covered long replies mark read).",
+    min: 0,
+    max: 10_000,
+    step: 500,
+    defaultValue: DEFAULT_SMART_READ_SHORT_DWELL_MS,
+    unit: "ms",
+  },
+  {
+    id: "smartReadLongDwellMs",
+    title: "Smart read long reply fallback",
+    description:
+      "Fallback active viewing time for long replies taller than the viewport when you do not scroll up to their start.",
+    min: 2_000,
+    max: 30_000,
+    step: 1_000,
+    defaultValue: DEFAULT_SMART_READ_LONG_DWELL_MS,
     unit: "ms",
   },
 ];
@@ -342,5 +377,21 @@ export function getCustomWorkingExitGraceMs(): number {
   if (state.stockMode) return STOCK_WORKING_EXIT_GRACE_MS;
   const def = SLIDER_BY_ID.get("workingExitGraceMs");
   if (!def) return STOCK_WORKING_EXIT_GRACE_MS;
+  return getCustomSliderValue(state.sliders, def);
+}
+
+export function getCustomSmartReadShortDwellMs(): number {
+  const state = useCustomFeaturesStore.getState();
+  if (state.stockMode) return 0;
+  const def = SLIDER_BY_ID.get("smartReadShortDwellMs");
+  if (!def) return DEFAULT_SMART_READ_SHORT_DWELL_MS;
+  return getCustomSliderValue(state.sliders, def);
+}
+
+export function getCustomSmartReadLongDwellMs(): number {
+  const state = useCustomFeaturesStore.getState();
+  if (state.stockMode) return 0;
+  const def = SLIDER_BY_ID.get("smartReadLongDwellMs");
+  if (!def) return DEFAULT_SMART_READ_LONG_DWELL_MS;
   return getCustomSliderValue(state.sliders, def);
 }
