@@ -7,6 +7,7 @@ import { CommandPaletteDirectEscapeFeature } from "./features/command-palette-di
 import { ComposerContextCircleFeature } from "./features/composer-context-circle";
 import { CtrlNpNavigationFeature } from "./features/ctrl-np-navigation";
 import { DiffFilenameCollapseFeature } from "./features/diff-filename-collapse";
+import { SettingsRememberStateFeature } from "./features/settings-remember-state";
 import { SidebarHoverFreezeFeature } from "./features/sidebar-hover-freeze";
 import { TerminalNerdFontOverflowFeature } from "./features/terminal-nerd-font-overflow";
 import { TerminalToolbarHeaderDockFeature } from "./features/terminal-toolbar-header-dock";
@@ -163,6 +164,14 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     description:
       "Render Ctrl+P file search results with LegendList virtualization and an external highlight store to avoid 200-row re-renders and synchronous scrollIntoView layout thrash.",
     defaultEnabled: true,
+  },
+  {
+    id: "settings-remember-state",
+    title: "Remember last Settings tab and scroll position",
+    description:
+      "Reopening Settings returns to the last visited Settings section and restores its scroll offset instead of resetting to the top of General.",
+    defaultEnabled: true,
+    Component: SettingsRememberStateFeature,
   },
   {
     id: "selection-annotation-ux",
