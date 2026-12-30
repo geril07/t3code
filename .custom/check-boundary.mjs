@@ -46,6 +46,7 @@ const MOUNT_POINT_BUDGETS = new Map([
   ["apps/web/src/components/CommandPaletteResults.tsx", 18],
   ["apps/web/src/pierre-icons.ts", 20],
   ["apps/web/src/components/DiffPanel.tsx", 14],
+  ["apps/web/src/rightPanelStore.ts", 48],
   ["apps/web/src/components/RightPanelTabs.tsx", 56],
   ["apps/web/src/components/pullRequest/PullRequestCodeTab.tsx", 14],
   ["apps/web/src/lib/selectionActions.ts", 6],

@@ -174,6 +174,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     Component: SettingsRememberStateFeature,
   },
   {
+    id: "global-thread-details-toggle",
+    title: "Global Thread Details visibility",
+    description:
+      "Share the inline Thread Details toggle across all threads so turning it off in one thread hides it everywhere (including new threads). Popover mode stays per-thread.",
+    defaultEnabled: true,
+  },
+  {
     id: "selection-annotation-ux",
     title: "Consistent selection actions & file modal quoting",
     description:

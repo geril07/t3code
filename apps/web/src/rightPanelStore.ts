@@ -17,6 +17,11 @@ import {
   linkedThreadSurface,
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
+import {
+  getGlobalThreadDetailsInlineOpen,
+  setGlobalThreadDetailsInlineOpen,
+  toggleGlobalThreadDetailsInlineOpen,
+} from "./custom/features/global-thread-details-toggle";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
@@ -1772,27 +1777,43 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           }),
         ),
       setThreadPanelOpen: (ref, presentation, open) =>
-        set((state) => ({
-          threadPanelVisibilityByThreadKey: updateThreadPanelVisibilityMap(
+        set((state) => {
+          const nextGlobal =
+            presentation === "inline" ? setGlobalThreadDetailsInlineOpen(open) : null;
+          const nextMap = updateThreadPanelVisibilityMap(
             state.threadPanelVisibilityByThreadKey,
             scopedThreadKey(ref),
             (visibility) => {
               const key = presentation === "inline" ? "inlineOpen" : "popoverOpen";
               return visibility[key] === open ? visibility : { ...visibility, [key]: open };
             },
-          ),
-        })),
+          );
+          return {
+            threadPanelVisibilityByThreadKey:
+              nextGlobal !== null && nextMap === state.threadPanelVisibilityByThreadKey
+                ? { ...nextMap }
+                : nextMap,
+          };
+        }),
       toggleThreadPanel: (ref, presentation) =>
-        set((state) => ({
-          threadPanelVisibilityByThreadKey: updateThreadPanelVisibilityMap(
+        set((state) => {
+          const nextGlobal =
+            presentation === "inline" ? toggleGlobalThreadDetailsInlineOpen() : null;
+          const nextMap = updateThreadPanelVisibilityMap(
             state.threadPanelVisibilityByThreadKey,
             scopedThreadKey(ref),
             (visibility) =>
               presentation === "inline"
-                ? { ...visibility, inlineOpen: !visibility.inlineOpen }
+                ? { ...visibility, inlineOpen: nextGlobal ?? !visibility.inlineOpen }
                 : { ...visibility, popoverOpen: !visibility.popoverOpen },
-          ),
-        })),
+          );
+          return {
+            threadPanelVisibilityByThreadKey:
+              nextGlobal !== null && nextMap === state.threadPanelVisibilityByThreadKey
+                ? { ...nextMap }
+                : nextMap,
+          };
+        }),
       removeThread: (ref) => {
         const threadKey = scopedThreadKey(ref);
         rightPanelStorage.forget(threadKey);
@@ -1947,6 +1968,10 @@ export function selectThreadPanelOpen(
   ref: ScopedThreadRef | null | undefined,
   presentation: ThreadPanelPresentation,
 ): boolean {
+  if (presentation === "inline") {
+    const globalOpen = getGlobalThreadDetailsInlineOpen();
+    if (globalOpen !== null) return globalOpen;
+  }
   const visibility = selectThreadPanelVisibility(byThreadKey, ref);
   return presentation === "inline" ? visibility.inlineOpen : visibility.popoverOpen;
 }
