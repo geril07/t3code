@@ -8,6 +8,7 @@ import { ComposerContextCircleFeature } from "./features/composer-context-circle
 import { CtrlNpNavigationFeature } from "./features/ctrl-np-navigation";
 import { DiffFilenameCollapseFeature } from "./features/diff-filename-collapse";
 import { SidebarHoverFreezeFeature } from "./features/sidebar-hover-freeze";
+import { TerminalNerdFontOverflowFeature } from "./features/terminal-nerd-font-overflow";
 import { TerminalToolbarHeaderDockFeature } from "./features/terminal-toolbar-header-dock";
 
 export interface CustomFeatureDefinition {
@@ -140,6 +141,21 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     defaultEnabled: true,
     Component: TerminalToolbarHeaderDockFeature,
     cssDatasetKey: "customTerminalToolbarDock",
+  },
+  {
+    id: "terminal-nerd-font-overflow",
+    title: "Nerd Font icon overflow in terminal",
+    description:
+      "Allow Nerd Font (PUA) icons in the Ghostty terminal renderer to span a following blank cell instead of squishing into one cell or shifting same-color text runs.",
+    defaultEnabled: true,
+    Component: TerminalNerdFontOverflowFeature,
+  },
+  {
+    id: "terminal-xterm-renderer",
+    title: "Use xterm.js (WebGL) terminal renderer",
+    description:
+      "Replace the built-in Ghostty Canvas terminal renderer with xterm.js + WebGL (with automatic DOM fallback) for live comparison. Toggle switches open terminals immediately.",
+    defaultEnabled: false,
   },
   {
     id: "selection-annotation-ux",

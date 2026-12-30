@@ -56,6 +56,11 @@ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { cn } from "~/lib/utils";
 import { type TerminalContextSelection } from "~/lib/terminalContext";
+import { useCustomFeatureActive } from "~/custom/features";
+import {
+  createCustomTerminalSurface,
+  type TerminalSurfaceLike,
+} from "~/custom/terminal/createTerminalSurface";
 import {
   GhosttyTerminalSurface,
   type GhosttyTerminalSurfaceOptions,
@@ -560,7 +565,8 @@ function TerminalSessionViewport({
   const readMessages = useEffectEvent(() => m);
   const containerRef = useRef<HTMLDivElement>(null);
   const autoFocusedRef = useRef(false);
-  const terminalRef = useRef<GhosttyTerminalSurface | null>(null);
+  const terminalRef = useRef<TerminalSurfaceLike | null>(null);
+  const useXtermRenderer = useCustomFeatureActive("terminal-xterm-renderer");
   const visibleRef = useRef(visible);
   const environmentId = threadRef.environmentId;
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
@@ -721,7 +727,7 @@ function TerminalSessionViewport({
   // Null until a surface sees its first session, so one already closed while loading still closes.
   const synchronizedStatusRef = useRef<TerminalSessionState["status"] | null>(null);
   const synchronizeTerminalStatus = useEffectEvent(
-    (terminal: GhosttyTerminalSurface, status: TerminalSessionState["status"], version: number) => {
+    (terminal: TerminalSurfaceLike, status: TerminalSessionState["status"], version: number) => {
       const synchronized = synchronizedStatusRef.current;
       if (version > 0 && status === "running") {
         hasHandledExitRef.current = false;
@@ -792,7 +798,7 @@ function TerminalSessionViewport({
     const localApi = readLocalApi();
     let cancelled = false;
     let teardown: (() => void) | null = null;
-    let setupTerminal: GhosttyTerminalSurface | null = null;
+    let setupTerminal: TerminalSurfaceLike | null = null;
     let setupCleanups: Array<() => void> = [];
 
     const setup = async (): Promise<(() => void) | null> => {
@@ -819,7 +825,9 @@ function TerminalSessionViewport({
           if (terminalRef.current) void showTerminalContextMenu(event);
         },
       });
-      const terminal = await GhosttyTerminalSurface.create(mount, terminalOptions);
+      const terminal = useXtermRenderer
+        ? await createCustomTerminalSurface(mount, terminalOptions)
+        : await GhosttyTerminalSurface.create(mount, terminalOptions);
       if (cancelled) {
         terminal.dispose();
         return null;
@@ -1370,7 +1378,7 @@ function TerminalSessionViewport({
         mount.focus({ preventScroll: true });
       }
     };
-  }, [cwd, environmentId, terminalId, terminalSessionAtom, threadId]);
+  }, [cwd, environmentId, terminalId, terminalSessionAtom, threadId, useXtermRenderer]);
 
   const attachContainer = (mount: HTMLDivElement) => {
     containerRef.current = mount;

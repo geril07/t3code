@@ -210,8 +210,8 @@ export function TerminalToolbarHeaderDockFeature() {
 
     const observer = new MutationObserver((records) => {
       const relevant = records.some((record) => {
-        const target = record.target;
-        if (target instanceof Element && target.closest(`[${DOCK_SLOT_ATTR}]`)) {
+        const el = record.target instanceof Element ? record.target : record.target.parentElement;
+        if (el?.closest(`[${DOCK_SLOT_ATTR}], [data-custom-xterm-host], .xterm, canvas`)) {
           return false;
         }
         return true;

@@ -269,6 +269,38 @@ function isWideGlyph(cells: readonly GhosttyCell[], index: number): boolean {
   return cells[index + 1]?.wide === GHOSTTY_CELL_WIDE.spacerTail;
 }
 
+let puaIconOverflowEnabled = false;
+
+export function setGhosttyPuaIconOverflow(enabled: boolean): void {
+  puaIconOverflowEnabled = enabled;
+}
+
+function isPuaIcon(text: string): boolean {
+  const code = text.codePointAt(0);
+  if (code === undefined) return false;
+  return (
+    ((code >= 0xe000 && code <= 0xf8ff) || (code >= 0xf0000 && code <= 0x10fffd)) &&
+    !POWERLINE_SHAPES.has(text)
+  );
+}
+
+function puaIconSpan(cells: readonly GhosttyCell[], index: number): 0 | 1 | 2 {
+  if (!puaIconOverflowEnabled) return 0;
+  const cell = cells[index];
+  if (!cell || !isPuaIcon(cell.text)) return 0;
+  const next = cells[index + 1];
+  if (
+    next &&
+    (next.text === "" || next.text === " ") &&
+    next.wide === 0 &&
+    next.selected === cell.selected &&
+    ghosttyColorsEqual(next.background, cell.background)
+  ) {
+    return 2;
+  }
+  return 1;
+}
+
 // Wide glyphs rarely advance exactly two cells, so each is centred in its own box
 // and the narrow text after it restarts at its own column instead of drifting.
 function fillGhosttyRunText(
@@ -284,7 +316,13 @@ function fillGhosttyRunText(
   let segment = start;
   while (segment < end) {
     let segmentEnd = segment;
-    while (segmentEnd < end && !isWideGlyph(cells, segmentEnd)) segmentEnd += 1;
+    while (
+      segmentEnd < end &&
+      !isWideGlyph(cells, segmentEnd) &&
+      puaIconSpan(cells, segmentEnd) === 0
+    ) {
+      segmentEnd += 1;
+    }
     if (segmentEnd > segment) {
       const segmentText =
         segment === start && segmentEnd === end ? text : runText(cells.slice(segment, segmentEnd));
@@ -296,15 +334,26 @@ function fillGhosttyRunText(
       );
     }
     if (segmentEnd === end) break;
-    context.textAlign = "center";
+    if (isWideGlyph(cells, segmentEnd)) {
+      context.textAlign = "center";
+      context.fillText(
+        cells[segmentEnd]?.text ?? "",
+        left + (segmentEnd - start + 1) * cellWidth,
+        baseline,
+        cellWidth * 2,
+      );
+      context.textAlign = "start";
+      segment = segmentEnd + 2;
+      continue;
+    }
+    const span = puaIconSpan(cells, segmentEnd);
     context.fillText(
       cells[segmentEnd]?.text ?? "",
-      left + (segmentEnd - start + 1) * cellWidth,
+      left + (segmentEnd - start) * cellWidth,
       baseline,
-      cellWidth * 2,
+      cellWidth * span,
     );
-    context.textAlign = "start";
-    segment = segmentEnd + 2;
+    segment = segmentEnd + span;
   }
 }
 
@@ -498,12 +547,14 @@ export function renderGhosttySnapshot(options: {
       const runEnd = ghosttyTextRunEnd(row.cells, runStart, (cell) => sameTextStyle(cell, first));
       const text = runText(row.cells.slice(runStart, runEnd));
       if (!first.invisible && text.trim().length > 0) {
+        const trailingOverflow =
+          !isWideGlyph(row.cells, runEnd - 1) && puaIconSpan(row.cells, runEnd - 1) === 2 ? 1 : 0;
         context.save();
         context.beginPath();
         context.rect(
           padding + runStart * metrics.width,
           top,
-          (runEnd - runStart) * metrics.width,
+          (runEnd - runStart + trailingOverflow) * metrics.width,
           height,
         );
         context.clip();
