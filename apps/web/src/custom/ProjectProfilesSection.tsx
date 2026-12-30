@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { ProviderModelPicker } from "../components/chat/ProviderModelPicker";
 import { TraitsPicker } from "../components/chat/TraitsPicker";
+import { SettingsGroup } from "../components/settings/SettingsGroup";
 import {
   SETTINGS_PICKER_TRIGGER_CLASSNAME,
   SettingsRow,
@@ -23,6 +24,7 @@ import {
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../components/ui/collapsible";
 import { Input } from "../components/ui/input";
 import { toastManager } from "../components/ui/toast";
 import { useMergedSettings } from "../hooks/useSettings";
@@ -59,46 +61,68 @@ export function ProjectProfilesSection({ disabled }: { readonly disabled: boolea
   const profiles = useProjectProfilesStore((state) => state.profiles);
   const createProfile = useProjectProfilesStore((state) => state.createProfile);
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const [open, setOpen] = useState(false);
 
   return (
-    <SettingsSection
-      id="custom-project-profiles"
-      title="Project profiles"
-      description="Group projects manually or by path prefix and sync their default model and reasoning settings in one click."
-      headerAction={
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => createProfile(undefined, primaryEnvironmentId)}
-        >
-          <PlusIcon className="size-3.5" />
-          New profile
-        </Button>
-      }
-    >
-      {profiles.length === 0 ? (
-        <SettingsRow
-          title="No project profiles yet"
-          description="Create a profile (for example, Work or Personal) to sync a default model and reasoning effort across selected projects."
-          control={
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => createProfile("Work", primaryEnvironmentId)}
-            >
-              <PlusIcon className="size-3.5" />
-              Create Work profile
-            </Button>
-          }
-        />
-      ) : (
-        profiles.map((profile) => (
-          <ProjectProfileCard key={profile.id} profile={profile} disabled={disabled} />
-        ))
-      )}
-    </SettingsSection>
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <SettingsSection
+        id="custom-project-profiles"
+        variant="plain"
+        title={
+          <CollapsibleTrigger className="flex items-center gap-1.5 text-left">
+            <ChevronRightIcon
+              aria-hidden
+              className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
+            />
+            <span>Project profiles</span>
+            <Badge size="sm" variant="outline" className="ms-1">
+              {profiles.length}
+            </Badge>
+          </CollapsibleTrigger>
+        }
+        description="Group projects manually or by path prefix and sync their default model and reasoning settings in one click."
+        headerAction={
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => {
+              setOpen(true);
+              createProfile(undefined, primaryEnvironmentId);
+            }}
+          >
+            <PlusIcon className="size-3.5" />
+            New profile
+          </Button>
+        }
+      >
+        <CollapsiblePanel>
+          <SettingsGroup variant="grouped">
+            {profiles.length === 0 ? (
+              <SettingsRow
+                title="No project profiles yet"
+                description="Create a profile (for example, Work or Personal) to sync a default model and reasoning effort across selected projects."
+                control={
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={disabled}
+                    onClick={() => createProfile("Work", primaryEnvironmentId)}
+                  >
+                    <PlusIcon className="size-3.5" />
+                    Create Work profile
+                  </Button>
+                }
+              />
+            ) : (
+              profiles.map((profile) => (
+                <ProjectProfileCard key={profile.id} profile={profile} disabled={disabled} />
+              ))
+            )}
+          </SettingsGroup>
+        </CollapsiblePanel>
+      </SettingsSection>
+    </Collapsible>
   );
 }
 
