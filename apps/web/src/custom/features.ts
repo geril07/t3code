@@ -62,7 +62,7 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     id: "diff-filename-collapse",
     title: "Diff filename click toggles collapse",
     description:
-      "Left-clicking a filename in the Changes diff viewer expands or collapses the file instead of opening it. Use Ctrl/Cmd+Click or right-click → Open in tab to open the file in a tab.",
+      "Left-clicking a filename in the Changes diff viewer expands or collapses the file instead of opening it. Use Ctrl/Cmd+Click to open in a preview dialog, middle-click or Ctrl/Cmd+Shift+Click to open in a tab, or right-click for both.",
     defaultEnabled: true,
     Component: DiffFilenameCollapseFeature,
   },

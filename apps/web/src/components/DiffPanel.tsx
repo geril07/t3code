@@ -34,6 +34,12 @@ import { useCodeViewScrollRestore } from "./diffs/useCodeViewScrollRestore";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { useOpenInPreferredEditor } from "../editorPreferences";
 import { useCustomFeatureActive } from "../custom/features";
+import {
+  type CustomDiffOpenTarget,
+  getCustomDiffClickTarget,
+  getCustomDiffMiddleClickFilePath,
+  tryOpenCustomDiffFileInDialog,
+} from "../custom/features/diff-filename-collapse";
 import { useFileContextMenuHandler } from "../fileContextMenu";
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import {
@@ -1219,15 +1225,19 @@ export default function DiffPanel({
       </div>
     ) : null;
   };
-  const openDiffFile = (filePath: string) => {
+  const openDiffFile = (filePath: string, target: CustomDiffOpenTarget = "tab") => {
     const repositoryFile = repositoryFileTarget(filePath);
-    openDiffFilePrimaryAction({
+    const resolved = {
       // The file viewer reads below the thread's folder; a repository outside it opens in the editor.
       threadRef: repositoryFile?.threadPath === null ? null : panelThreadRef,
       filePath:
         repositoryFile === null ? filePath : (repositoryFile.threadPath ?? repositoryFile.path),
       activeCwd: repositoryFile?.threadPath === null ? repositoryFile.cwd : activeCwd,
       repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+    };
+    if (target === "dialog" && tryOpenCustomDiffFileInDialog(resolved)) return;
+    openDiffFilePrimaryAction({
+      ...resolved,
       openInEditor: (targetPath, options) => {
         void (async () => {
           const result = await openInPreferredEditor(targetPath, options);
@@ -2069,17 +2079,27 @@ export default function DiffPanel({
                   onKeyDownCapture={codeViewReveal.cancel}
                   onClickCapture={(event) => {
                     const action = getDiffHeaderClickAction(event.nativeEvent);
-                    if (action?.type === "open") openDiffFile(action.filePath);
+                    if (action?.type === "open")
+                      openDiffFile(action.filePath, getCustomDiffClickTarget(event.nativeEvent));
                     else if (action?.type === "toggle") toggleDiffFileCollapsed(action.fileKey);
+                  }}
+                  onAuxClickCapture={(event) => {
+                    const filePath = getCustomDiffMiddleClickFilePath(event.nativeEvent);
+                    if (!filePath) return;
+                    event.preventDefault();
+                    openDiffFile(filePath, "tab");
                   }}
                   onContextMenuCapture={(event) => {
                     const filePath = getDiffHeaderTitle(event.nativeEvent);
                     if (!filePath) return;
                     event.preventDefault();
                     const repositoryFile = repositoryFileTarget(filePath);
-                    const onOpenInTab =
+                    const diffOpenActions =
                       panelThreadRef !== null && repositoryFile?.threadPath !== null
-                        ? () => openDiffFile(filePath)
+                        ? {
+                            onOpenInDialog: () => openDiffFile(filePath, "dialog"),
+                            onOpenInTab: () => openDiffFile(filePath, "tab"),
+                          }
                         : undefined;
                     onFileContextMenu(
                       repositoryFile?.cwd === undefined
@@ -2088,13 +2108,13 @@ export default function DiffPanel({
                             filePath,
                             workspaceRoot: activeCwd,
                             repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
-                            ...(onOpenInTab ? { onOpenInTab } : {}),
+                            ...diffOpenActions,
                           }
                         : {
                             environmentId: activeThread?.environmentId ?? null,
                             filePath: repositoryFile.path,
                             workspaceRoot: repositoryFile.cwd,
-                            ...(onOpenInTab ? { onOpenInTab } : {}),
+                            ...diffOpenActions,
                           },
                       event,
                     );

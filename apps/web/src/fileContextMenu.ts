@@ -4,7 +4,10 @@ import { buildRemoteOpenUrl, EDITORS, type EditorId } from "@t3tools/contracts/e
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 
 import { contextMenuSourceOf } from "./contextMenuSource";
-import { getCustomDiffOpenInTabMenuItem } from "./custom/features/diff-filename-collapse";
+import {
+  getCustomDiffContextMenuItems,
+  handleCustomDiffContextMenuClick,
+} from "./custom/features/diff-filename-collapse";
 import { joinDiffFilePath, resolveDiffPathForWorkspace } from "./diffFileActions";
 import {
   revealInFileExplorerLabelForKind,
@@ -42,6 +45,7 @@ export interface FileContextMenuTarget {
   readonly workspaceRoot: string | undefined;
   readonly repositoryRoot?: string | undefined;
   readonly isDirectory?: boolean;
+  readonly onOpenInDialog?: () => void;
   readonly onOpenInTab?: () => void;
 }
 
@@ -213,17 +217,14 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     const canCopy = copyFile !== null && absolutePath !== null && target.isDirectory !== true;
     const menu = [
-      ...getCustomDiffOpenInTabMenuItem(target.onOpenInTab),
+      ...getCustomDiffContextMenuItems(target),
       ...items,
       ...(canCopy ? [{ id: "copy-file" as const, label: resolve(msg("Copy file")) }] : []),
     ];
     if (menu.length === 0 || api === undefined) return;
     const clicked = await api.contextMenu.show(menu, position, source);
     if (clicked === null) return;
-    if (clicked === "open-in-tab") {
-      target.onOpenInTab?.();
-      return;
-    }
+    if (handleCustomDiffContextMenuClick(clicked, target)) return;
     if (clicked === "copy-file") {
       if (canCopy) copyFile(target.workspaceRoot ?? absolutePath, absolutePath);
       return;

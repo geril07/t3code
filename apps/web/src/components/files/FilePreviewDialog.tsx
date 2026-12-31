@@ -91,18 +91,14 @@ function passFindToCode(
   viewer?.removeAttribute("data-keybinding-capture");
 }
 
-/** Opens a file link where the user chose: in a dialog over the chat, or in the side panel. */
-export function openFileLinkFromChat(
+/** Opens a file directly in the preview dialog overlay over the chat/workspace. */
+export function openFileInPreviewDialog(
   threadRef: ScopedThreadRef,
   relativePath: string,
-  line: number | undefined,
+  line?: number,
 ): void {
   const panels = useRightPanelStore.getState();
-  if (
-    getClientSettings().fileLinkOpenTarget === "panel" ||
-    relativePath === "." ||
-    /[\\/]$/.test(relativePath)
-  ) {
+  if (relativePath === "." || /[\\/]$/.test(relativePath)) {
     panels.openFile(threadRef, relativePath, line);
     return;
   }
@@ -114,6 +110,19 @@ export function openFileLinkFromChat(
     threadKey: scopedThreadKey(hostRef),
     value: { relativePath, line, revealRequestId: nextFileRevealRequestId() },
   });
+}
+
+/** Opens a file link where the user chose: in a dialog over the chat, or in the side panel. */
+export function openFileLinkFromChat(
+  threadRef: ScopedThreadRef,
+  relativePath: string,
+  line: number | undefined,
+): void {
+  if (getClientSettings().fileLinkOpenTarget === "panel") {
+    useRightPanelStore.getState().openFile(threadRef, relativePath, line);
+    return;
+  }
+  openFileInPreviewDialog(threadRef, relativePath, line);
 }
 
 function settleDialogFileReveal(
