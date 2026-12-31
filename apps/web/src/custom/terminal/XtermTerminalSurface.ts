@@ -253,20 +253,66 @@ export class XtermTerminalSurface implements TerminalSurfaceLike {
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.type !== "keydown") return true;
       if (!this.options.beforeKey(event)) return false;
-      // Let the browser/Electron handle clipboard chords (xterm otherwise sends ^C/^V to the PTY).
-      const isMac = /mac/i.test(navigator.platform);
-      const isCopy =
-        event.code === "KeyC" &&
-        !event.altKey &&
-        this.terminal.hasSelection() &&
-        (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
-      const isPaste =
-        event.code === "KeyV" &&
-        !event.altKey &&
-        (isMac
-          ? event.metaKey && !event.ctrlKey
-          : event.ctrlKey && event.shiftKey && !event.metaKey);
-      if (isCopy || isPaste) return false;
+
+      const platform = navigator.platform;
+      const isMac = /mac/i.test(platform);
+      const isWindows = /^win(dows)?/i.test(platform);
+      const isCopyShortcut = isMac
+        ? event.code === "KeyC" && event.metaKey && !event.ctrlKey && !event.altKey
+        : (event.code === "KeyC" && event.ctrlKey && !event.metaKey && !event.altKey) ||
+          (event.code === "Insert" &&
+            event.ctrlKey &&
+            !event.shiftKey &&
+            !event.metaKey &&
+            !event.altKey);
+
+      if (isCopyShortcut) {
+        const selection = this.terminal.getSelection();
+        if (selection.length > 0) {
+          event.preventDefault();
+          event.stopPropagation();
+          void navigator.clipboard?.writeText?.(selection).catch(() => {});
+          // Clear after plain non-Mac Ctrl+C so the next press sends SIGINT.
+          if (!isMac && event.code === "KeyC" && !event.shiftKey) {
+            this.terminal.clearSelection();
+          }
+          return false;
+        }
+        // Swallow explicit copy chords (Ctrl+Shift+C / Ctrl+Insert / Cmd+C) when nothing is selected.
+        if (isMac || event.shiftKey || event.code === "Insert") {
+          event.preventDefault();
+          event.stopPropagation();
+          return false;
+        }
+        return true;
+      }
+
+      const isPasteShortcut = isMac
+        ? event.code === "KeyV" &&
+          event.metaKey &&
+          !event.ctrlKey &&
+          (!event.altKey || event.shiftKey)
+        : (event.code === "Insert" &&
+            event.shiftKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey) ||
+          (event.code === "KeyV" &&
+            event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            (isWindows || event.shiftKey));
+
+      if (isPasteShortcut) {
+        const clipboard = navigator.clipboard;
+        if (typeof clipboard?.readText === "function") {
+          event.preventDefault();
+          event.stopPropagation();
+          void this.pasteFromClipboard(() => clipboard.readText()).catch(() => {});
+        }
+        return false;
+      }
+
       return true;
     });
 

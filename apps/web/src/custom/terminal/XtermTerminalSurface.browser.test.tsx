@@ -154,4 +154,75 @@ describe("XtermTerminalSurface", () => {
     );
     expect(onData).not.toHaveBeenCalled();
   });
+
+  it("copies and clears selection on Ctrl+C, sends SIGINT on second Ctrl+C, and swallows Ctrl+Shift+C without selection", async () => {
+    using container = createMount();
+    const onData = vi.fn();
+    const surface = await XtermTerminalSurface.create(container.mount, {
+      theme: THEME,
+      font: { family: "monospace", size: 13 },
+      visible: true,
+      onData,
+      onBinary: vi.fn(),
+      onReply: vi.fn(),
+      onResize: vi.fn(),
+      onSelectionChange: vi.fn(),
+      beforeKey: () => true,
+      onLinkActivate: vi.fn(),
+    });
+    using _cleanup = {
+      [Symbol.dispose]() {
+        surface.dispose();
+      },
+    };
+
+    surface.write("copy me\r\n");
+    await vi.waitFor(() => {
+      expect(surface.findMatches("copy me").length).toBe(1);
+    });
+
+    surface.selectAll();
+    expect(surface.hasSelection()).toBe(true);
+
+    // First Ctrl+C copies and clears selection without sending SIGINT.
+    surface.input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "c",
+        code: "KeyC",
+        keyCode: 67,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(onData).not.toHaveBeenCalled();
+    expect(surface.hasSelection()).toBe(false);
+
+    // Ctrl+Shift+C with no selection must be swallowed (no SIGINT).
+    surface.input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "C",
+        code: "KeyC",
+        keyCode: 67,
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(onData).not.toHaveBeenCalled();
+
+    // Plain Ctrl+C with no selection sends SIGINT.
+    surface.input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "c",
+        code: "KeyC",
+        keyCode: 67,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(onData).toHaveBeenCalledWith("\x03");
+  });
 });

@@ -57,6 +57,7 @@ import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToCl
 import { cn } from "~/lib/utils";
 import { type TerminalContextSelection } from "~/lib/terminalContext";
 import { useCustomFeatureActive } from "~/custom/features";
+import { isCustomTerminalCtrlVPasteEvent } from "~/custom/features/terminal-ctrl-v-paste";
 import {
   createCustomTerminalSurface,
   type TerminalSurfaceLike,
@@ -1194,6 +1195,12 @@ function TerminalSessionViewport({
         const currentKeybindings = readKeybindings();
         const options = { context: { ...readThreadShortcutContext(), terminalFocus: true } };
         if (preventTerminalCloseShortcut(event, currentKeybindings)) {
+          return false;
+        }
+        if (isCustomTerminalCtrlVPasteEvent(event)) {
+          event.preventDefault();
+          event.stopPropagation();
+          void pasteFromClipboard(selectionActionRequestIdRef.current);
           return false;
         }
         if (isTerminalFindShortcut(event)) {

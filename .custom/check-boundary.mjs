@@ -33,7 +33,7 @@ const MOUNT_POINT_BUDGETS = new Map([
   // Approved minimal behavioral hooks (toggled/configured via Settings -> Custom; default-safe in Stock mode):
   ["packages/client-runtime/src/state/threadInbox.ts", 10],
   ["packages/terminal-ghostty/src/renderer.ts", 72],
-  ["apps/web/src/components/ThreadTerminalDrawer.tsx", 24],
+  ["apps/web/src/components/ThreadTerminalDrawer.tsx", 30],
   ["apps/web/package.json", 8],
   ["pnpm-lock.yaml", 200],
   ["apps/web/src/components/Sidebar.logic.ts", 10],

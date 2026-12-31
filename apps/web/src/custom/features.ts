@@ -165,6 +165,13 @@ export const CUSTOM_FEATURES: readonly CustomFeatureDefinition[] = [
     defaultEnabled: false,
   },
   {
+    id: "terminal-ctrl-v-paste",
+    title: "Paste in terminal with Ctrl+V",
+    description:
+      "Allow plain Ctrl+V on Linux/Windows to paste from the clipboard in both Ghostty and xterm.js terminals instead of requiring Ctrl+Shift+V.",
+    defaultEnabled: true,
+  },
+  {
     id: "virtualized-file-picker",
     title: "Virtualized file search picker (Ctrl+P)",
     description:
